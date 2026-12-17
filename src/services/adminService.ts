@@ -58,6 +58,26 @@ export const adminService = {
     return res.data;
   },
 
+  async getUserDetails(id: string) {
+    const res = await apiRequest<{
+      id: string;
+      fullName: string;
+      email: string;
+      phone: string | null;
+      role: string;
+      status: string;
+      isVerified: boolean;
+      emailVerified: boolean;
+      lastLoginAt: string | null;
+      createdAt: string;
+      adminProfile?: {
+        id: string;
+        designation: string;
+      } | null;
+    }>(`/admin/users/${encodeURIComponent(id)}`);
+    return res.data;
+  },
+
   async updateUserStatus(id: string, status: "ACTIVE" | "INACTIVE" | "SUSPENDED", reason?: string) {
     const res = await apiRequest<unknown>(
       `/admin/users/${encodeURIComponent(id)}/status`,

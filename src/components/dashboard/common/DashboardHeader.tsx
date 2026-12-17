@@ -185,16 +185,14 @@ export default function DashboardHeader({
                 </div>
 
                 <div className="space-y-1 p-2">
-                  {user.role !== "ADMIN" && (
-                    <Link
-                      href={`${dashboardPath}/profile`}
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
-                    >
-                      <UserRound size={17} />
-                      My Profile
-                    </Link>
-                  )}
+                  <Link
+                    href={`${dashboardPath}/profile`}
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
+                  >
+                    <UserRound size={17} />
+                    My Profile
+                  </Link>
 
                   <Link
                     href={`${dashboardPath}/settings`}
