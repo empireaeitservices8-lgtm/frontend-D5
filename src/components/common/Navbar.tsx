@@ -13,6 +13,8 @@ import {
   UserRoundPlus,
 } from "lucide-react";
 
+import BrandLogo from "@/components/common/BrandLogo";
+
 const navigationLinks = [
   {
     label: "Home",
@@ -82,31 +84,9 @@ export default function Navbar() {
         <Link
           href="/"
           onClick={closeMobileMenu}
-          className="flex shrink-0 items-center gap-3"
+          className="flex shrink-0 items-center"
         >
-
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-primary text-lg font-extrabold text-white shadow-sm">
-
-            D5
-
-          </div>
-
-          <div>
-
-            <div className="text-xl font-extrabold leading-tight tracking-tight text-brand-primary">
-
-              D5<span className="text-brand-secondary">Connect</span>
-
-            </div>
-
-            <p className="mt-0.5 text-[9px] font-semibold tracking-[0.16em] text-slate-500">
-
-              THE TALENT HUNTER
-
-            </p>
-
-          </div>
-
+          <BrandLogo size="md" variant="light" priority />
         </Link>
 
         {/* Desktop Navigation */}

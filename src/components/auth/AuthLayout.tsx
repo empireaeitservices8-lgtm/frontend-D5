@@ -9,6 +9,8 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import BrandLogo from "@/components/common/BrandLogo";
+
 const benefits = [
   {
     icon: HeartPulse,
@@ -49,19 +51,8 @@ export default function AuthLayout({
           <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/70 to-emerald-950/20" />
 
           <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
-          <Link href="/" className="flex w-fit items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-xl font-bold text-brand-primary">
-              D5
-            </div>
-
-            <div>
-              <p className="text-2xl font-semibold text-white">
-                D5Connect
-              </p>
-              <p className="text-[10px] tracking-[0.2em] text-emerald-100">
-                THE TALENT HUNTER
-              </p>
-            </div>
+          <Link href="/" className="flex w-fit items-center">
+            <BrandLogo size="lg" variant="dark" priority />
           </Link>
 
           <div>
@@ -121,9 +112,9 @@ export default function AuthLayout({
 
           <Link
             href="/"
-            className="text-xl font-bold text-brand-primary lg:hidden"
+            className="inline-flex items-center lg:hidden"
           >
-            D5Connect
+            <BrandLogo size="sm" variant="light" priority />
           </Link>
         </div>
 

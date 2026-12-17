@@ -11,6 +11,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
+import BrandLogo from "@/components/common/BrandLogo";
 import type { DashboardNavGroup } from "@/types/dashboard";
 
 interface DashboardSidebarProps {
@@ -69,21 +70,9 @@ export default function DashboardSidebar({
           <Link
             href={dashboardPath}
             onClick={onClose}
-            className="flex items-center gap-3"
+            className="flex items-center"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-lg font-bold text-brand-primary">
-              D5
-            </div>
-
-            <div>
-              <p className="text-xl font-semibold">
-                D5Connect
-              </p>
-
-              <p className="text-[9px] tracking-[0.16em] text-emerald-200">
-                THE TALENT HUNTER
-              </p>
-            </div>
+            <BrandLogo size="sm" variant="dark" priority />
           </Link>
 
           <button

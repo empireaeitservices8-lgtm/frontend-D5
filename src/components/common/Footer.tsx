@@ -12,6 +12,7 @@ import {
   socialLinks,
 } from "@/constants/footerLinks";
 
+import BrandLogo from "@/components/common/BrandLogo";
 import CopyrightYear from "@/components/common/CopyrightYear";
 
 export default function Footer() {
@@ -32,25 +33,9 @@ export default function Footer() {
 
             <Link
               href="/"
-              className="inline-flex items-center gap-3"
+              className="inline-flex items-center"
             >
-
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-brand-primary">
-                D5
-              </div>
-
-              <div>
-
-                <span className="block text-xl font-bold tracking-tight text-white">
-                  D5 Connect
-                </span>
-
-                <span className="block text-[10px] font-semibold tracking-[0.2em] text-emerald-200">
-                  THE TALENT HUNTER
-                </span>
-
-              </div>
-
+              <BrandLogo size="lg" variant="dark" />
             </Link>
 
             {/* Brand Description */}
