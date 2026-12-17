@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import {
   CreditCard,
   CheckCircle2,
-  Sparkles,
+  Award,
   Receipt,
   Loader2,
   AlertCircle,
@@ -192,7 +192,7 @@ export default function MembershipBillingView() {
                 </h3>
                 {plan.isPopular && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                    <Sparkles size={12} />
+                    <Award size={13} />
                     Popular
                   </span>
                 )}

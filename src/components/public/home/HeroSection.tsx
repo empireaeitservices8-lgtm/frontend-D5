@@ -117,7 +117,7 @@ export default function HeroSection() {
 
             {/* Main Heading */}
 
-            <h1 className="mt-7 text-[44px] font-semibold leading-[1.08] tracking-[-0.055em] text-[#142d25] sm:text-6xl lg:text-[64px] xl:text-[80px]">
+            <h1 className="mt-6 text-3xl font-semibold leading-[1.1] tracking-tight text-[#142d25] sm:text-5xl lg:text-[56px] xl:text-[64px]">
 
               Better careers.
 
@@ -216,7 +216,7 @@ export default function HeroSection() {
 
               {/* Image Caption */}
 
-              <div className="absolute bottom-10 left-7 right-7 lg:bottom-24 lg:left-10 lg:right-10">
+              <div className="absolute bottom-8 left-6 right-6 lg:bottom-20 lg:left-9 lg:right-9">
 
                 <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/80 sm:text-xs">
 
@@ -230,20 +230,6 @@ export default function HeroSection() {
                   the right opportunity.
 
                 </h2>
-
-              </div>
-
-              {/* Decorative Image Label */}
-
-              <div className="absolute right-5 top-5 flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2.5 backdrop-blur-md">
-
-                <span className="h-2 w-2 rounded-full bg-emerald-300" />
-
-                <span className="text-xs font-medium text-white">
-
-                  D5 Connect
-
-                </span>
 
               </div>
 

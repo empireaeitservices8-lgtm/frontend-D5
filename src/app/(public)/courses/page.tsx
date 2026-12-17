@@ -44,7 +44,7 @@ export default function PublicCoursesPage() {
   return (
     <div className="min-h-[70vh] bg-[#f8fafc] py-12">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="rounded-3xl bg-gradient-to-br from-[#064e3b] to-[#047857] p-8 text-white sm:p-10">
+        <div className="rounded-3xl bg-[#064e3b] p-8 text-white sm:p-10">
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-200">
             Continuing Medical Education
           </span>
@@ -57,7 +57,7 @@ export default function PublicCoursesPage() {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3 rounded-2xl bg-white p-3 text-slate-800">
-            <div className="relative min-w-[220px] flex-1">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px]">
               <Search
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"

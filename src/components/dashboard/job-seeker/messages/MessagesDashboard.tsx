@@ -248,7 +248,7 @@ export default function MessagesDashboard({
 
       {/* Main Messaging Interface */}
 
-      <section className="h-[680px] min-h-[500px] max-h-[85dvh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="h-[680px] min-h-[360px] max-h-[85dvh] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:min-h-[500px]">
 
         {!initialized ? (
           <div className="flex h-full items-center justify-center gap-3 text-sm text-slate-500">

@@ -98,7 +98,7 @@ export default function JobActions({
         <ArrowRight size={18} />
       </Link>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
         <button
           type="button"

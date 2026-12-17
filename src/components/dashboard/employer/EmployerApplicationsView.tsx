@@ -581,7 +581,7 @@ export default function EmployerApplicationsView({
       {/* Schedule Interview Modal */}
       {interviewOpen && detail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-lg font-semibold text-brand-dark">
                 Schedule Interview — {detail.candidate.fullName}
@@ -595,7 +595,7 @@ export default function EmployerApplicationsView({
               </button>
             </div>
             <div className="mt-4 space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="text-xs font-medium text-slate-600">
                     Mode

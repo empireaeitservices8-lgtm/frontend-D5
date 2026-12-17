@@ -230,7 +230,7 @@ export default function EmployerInterviewsPage() {
 
       {rescheduleItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <h2 className="text-lg font-semibold text-brand-dark">
               Reschedule Interview — {rescheduleItem.candidateName}
             </h2>

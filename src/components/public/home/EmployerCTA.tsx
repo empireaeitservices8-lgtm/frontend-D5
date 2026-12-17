@@ -42,28 +42,10 @@ export default function EmployerCTA() {
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
 
-        <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#065f46] to-[#047857] px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
-
-          {/* Decorative Background */}
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10"
-          />
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10"
-          />
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl"
-          />
-
+        <div className="rounded-3xl bg-[#064e3b] px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
           {/* Main Content */}
 
-          <div className="relative grid items-center gap-12 lg:grid-cols-[1.3fr_1fr]">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
 
             {/* Left Content */}
 
@@ -181,7 +163,7 @@ export default function EmployerCTA() {
 
             <div className="relative mx-auto w-full max-w-md">
 
-              <div className="rounded-3xl border border-white/20 bg-white/10 p-5 backdrop-blur-md sm:p-7">
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-5 sm:p-7">
 
                 {/* Illustration Header */}
 

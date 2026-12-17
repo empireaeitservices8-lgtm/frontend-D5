@@ -27,6 +27,7 @@ export default function DashboardShell({
   const { user, logout } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
 
@@ -63,9 +64,15 @@ export default function DashboardShell({
         onClose={() => setMobileOpen(false)}
         onLogout={handleLogout}
         loggingOut={loggingOut}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
-      <div className="min-w-0 lg:ml-[270px]">
+      <div
+        className={`min-w-0 transition-all duration-200 ${
+          sidebarCollapsed ? "lg:ml-[82px]" : "lg:ml-[270px]"
+        }`}
+      >
         <DashboardHeader
           user={user}
           navigation={navigation}

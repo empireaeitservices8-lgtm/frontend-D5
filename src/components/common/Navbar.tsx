@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -11,9 +11,12 @@ import {
   ArrowRight,
   LogIn,
   UserRoundPlus,
+  LayoutDashboard,
 } from "lucide-react";
 
 import BrandLogo from "@/components/common/BrandLogo";
+import { useAuth } from "@/contexts/AuthContext";
+import { dashboardRoutes } from "@/types/auth";
 
 const navigationLinks = [
   {
@@ -48,9 +51,29 @@ const navigationLinks = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const { user } = useAuth();
 
   const [mobileMenuOpen, setMobileMenuOpen] =
     useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   // Check the currently active navigation link
 
@@ -125,29 +148,33 @@ export default function Navbar() {
         {/* Desktop Authentication Buttons */}
 
         <div className="hidden shrink-0 items-center gap-3 xl:flex">
+          {user ? (
+            <Link
+              href={dashboardRoutes[user.role]}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-secondary"
+            >
+              <LayoutDashboard size={16} />
+              Go to Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-brand-primary transition-colors hover:border-brand-primary hover:bg-emerald-50"
+              >
+                <LogIn size={16} />
+                Login
+              </Link>
 
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-brand-primary transition-colors hover:border-brand-primary hover:bg-emerald-50"
-          >
-
-            <LogIn size={16} />
-
-            Login
-
-          </Link>
-
-          <Link
-            href="/register"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-secondary"
-          >
-
-            Register
-
-            <ArrowRight size={16} />
-
-          </Link>
-
+              <Link
+                href="/register"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-secondary"
+              >
+                Register
+                <ArrowRight size={16} />
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
@@ -224,31 +251,36 @@ export default function Navbar() {
             {/* Mobile Authentication Buttons */}
 
             <div className="mt-5 grid gap-3 border-t border-slate-200 pt-5 sm:grid-cols-2">
+              {user ? (
+                <Link
+                  href={dashboardRoutes[user.role]}
+                  onClick={closeMobileMenu}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-3.5 text-sm font-semibold text-white hover:bg-brand-secondary sm:col-span-2"
+                >
+                  <LayoutDashboard size={18} />
+                  Go to Dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={closeMobileMenu}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 px-5 py-3.5 text-sm font-semibold text-brand-primary hover:bg-emerald-50"
+                  >
+                    <LogIn size={18} />
+                    Login
+                  </Link>
 
-              <Link
-                href="/login"
-                onClick={closeMobileMenu}
-                className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 px-5 py-3.5 text-sm font-semibold text-brand-primary hover:bg-emerald-50"
-              >
-
-                <LogIn size={18} />
-
-                Login
-
-              </Link>
-
-              <Link
-                href="/register"
-                onClick={closeMobileMenu}
-                className="flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-3.5 text-sm font-semibold text-white hover:bg-brand-secondary"
-              >
-
-                <UserRoundPlus size={18} />
-
-                Register
-
-              </Link>
-
+                  <Link
+                    href="/register"
+                    onClick={closeMobileMenu}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-3.5 text-sm font-semibold text-white hover:bg-brand-secondary"
+                  >
+                    <UserRoundPlus size={18} />
+                    Register
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Mobile Employer CTA */}

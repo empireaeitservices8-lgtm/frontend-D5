@@ -22,7 +22,7 @@ export default function EmployerCard({
   const isHexColor = employer.brandColor.startsWith("#");
 
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg">
+    <article className="group flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-all duration-200 hover:border-emerald-300 hover:shadow-md">
 
       {/* Employer Logo and Verification */}
 

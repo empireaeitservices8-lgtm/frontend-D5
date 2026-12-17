@@ -11,7 +11,7 @@ import {
   Minus,
   UserRound,
   Building2,
-  Sparkles,
+  BadgeCheck,
   ShieldCheck,
   CreditCard,
   Headphones,
@@ -95,29 +95,19 @@ export default function PricingPlans() {
 
       {/* Pricing Hero */}
 
-      <section className="relative overflow-hidden border-b border-emerald-900/10">
+      <section className="border-b border-emerald-900/10 bg-[#f7f9f6]">
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-emerald-100/70 blur-3xl"
-        />
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 top-0 h-96 w-96 rounded-full bg-teal-100/60 blur-3xl"
-        />
-
-        <div className="relative mx-auto max-w-5xl px-5 py-16 text-center sm:px-8 lg:py-24">
+        <div className="mx-auto max-w-5xl px-5 py-14 text-center sm:px-8 lg:py-20">
 
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-semibold tracking-wider text-brand-primary">
 
-            <Sparkles size={16} />
+            <BadgeCheck size={16} />
 
             FLEXIBLE MEMBERSHIP PLANS
 
           </div>
 
-          <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-[-0.045em] text-brand-dark sm:text-6xl lg:text-7xl">
+          <h1 className="mt-6 text-3xl font-semibold leading-tight tracking-tight text-brand-dark sm:text-5xl lg:text-6xl">
 
             Invest in your next
 

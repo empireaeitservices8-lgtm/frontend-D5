@@ -17,10 +17,8 @@ export default function PageHeader({
   breadcrumb,
 }: PageHeaderProps) {
   return (
-    <section className="relative overflow-hidden border-b border-emerald-900/10 bg-[#f7f9f6]">
-      <div className="pointer-events-none absolute -right-32 -top-40 h-96 w-96 rounded-full bg-emerald-100/70 blur-3xl" />
-
-      <div className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-20">
+    <section className="border-b border-emerald-900/10 bg-[#f7f9f6]">
+      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         <nav
           aria-label="Breadcrumb"
           className="flex items-center gap-2 text-xs text-slate-500"
@@ -36,16 +34,16 @@ export default function PageHeader({
           </span>
         </nav>
 
-        <div className="mt-9 max-w-4xl">
+        <div className="mt-7 max-w-4xl">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="h-2 w-2 rounded-full bg-emerald-600" />
 
-            <span className="text-xs font-semibold tracking-[0.18em] text-brand-secondary">
+            <span className="text-xs font-semibold tracking-[0.16em] text-brand-secondary">
               {eyebrow}
             </span>
           </div>
 
-          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.045em] text-brand-dark sm:text-6xl">
+          <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight text-brand-dark sm:text-5xl">
             {title}
 
             {highlight && (

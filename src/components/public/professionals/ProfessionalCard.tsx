@@ -44,7 +44,7 @@ export default function ProfessionalCard({
     availabilityStyles[professional.availability];
 
   return (
-    <article className="group flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg">
+    <article className="group flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 transition-all duration-200 hover:border-emerald-300 hover:shadow-md">
 
       {/* Profile Image */}
 

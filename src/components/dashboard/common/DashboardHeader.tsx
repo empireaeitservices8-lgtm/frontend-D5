@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,12 +9,14 @@ import {
   Menu,
   Bell,
   ChevronDown,
+  ChevronRight,
   UserRound,
   Settings,
   LogOut,
   ExternalLink,
 } from "lucide-react";
 
+import { notificationService } from "@/services/notificationService";
 import type { AuthUser } from "@/types/auth";
 import type { DashboardNavGroup } from "@/types/dashboard";
 
@@ -37,9 +39,37 @@ export default function DashboardHeader({
 }: DashboardHeaderProps) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const currentPage = navigation
-    .flatMap((group) => group.items)
+  useEffect(() => {
+    if (user.id.startsWith("demo-")) return;
+    let active = true;
+    notificationService
+      .getUnreadCount()
+      .then((count) => {
+        if (active) setUnreadCount(count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.id, pathname]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [profileOpen]);
+
+  const matchedItem = navigation
+    .flatMap((group) =>
+      group.items.map((item) => ({ ...item, groupTitle: group.title }))
+    )
     .filter(
       (item) =>
         pathname === item.href ||
@@ -67,12 +97,16 @@ export default function DashboardHeader({
         </button>
 
         <div className="min-w-0">
-          <p className="text-xs text-slate-400">
-            Your Workspace
+          <p className="flex items-center gap-1 truncate text-xs text-slate-500">
+            <span>{matchedItem?.groupTitle || "Workspace"}</span>
+            <ChevronRight size={12} className="shrink-0 text-slate-400" />
+            <span className="truncate font-medium text-brand-secondary">
+              {matchedItem?.label || "Dashboard"}
+            </span>
           </p>
 
           <h1 className="truncate text-lg font-semibold text-brand-dark">
-            {currentPage?.label || "Dashboard"}
+            {matchedItem?.label || "Dashboard"}
           </h1>
         </div>
       </div>
@@ -88,10 +122,19 @@ export default function DashboardHeader({
 
         <Link
           href={`${dashboardPath}/notifications`}
-          aria-label="Notifications"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-emerald-50"
+          aria-label={
+            unreadCount > 0
+              ? `Notifications (${unreadCount} unread)`
+              : "Notifications"
+          }
+          className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-emerald-50"
         >
           <Bell size={20} />
+          {unreadCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[10px] font-bold text-white ring-2 ring-white">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </Link>
 
         <div className="relative border-l border-slate-200 pl-3 sm:pl-5">
@@ -142,19 +185,21 @@ export default function DashboardHeader({
                 </div>
 
                 <div className="space-y-1 p-2">
-                  <Link
-                    href={`${dashboardPath}/profile`}
-                    onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-600 hover:bg-emerald-50"
-                  >
-                    <UserRound size={17} />
-                    My Profile
-                  </Link>
+                  {user.role !== "ADMIN" && (
+                    <Link
+                      href={`${dashboardPath}/profile`}
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
+                    >
+                      <UserRound size={17} />
+                      My Profile
+                    </Link>
+                  )}
 
                   <Link
                     href={`${dashboardPath}/settings`}
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-600 hover:bg-emerald-50"
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
                   >
                     <Settings size={17} />
                     Settings

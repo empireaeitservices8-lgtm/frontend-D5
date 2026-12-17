@@ -26,7 +26,6 @@ import {
   RefreshCw,
   Settings,
   LockKeyhole,
-  Sparkles,
 } from "lucide-react";
 
 import { useJobSeekerProfile } from "@/hooks/useJobSeekerProfile";
@@ -652,7 +651,7 @@ export default function ProfileOverview() {
         <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Sparkles className="h-5 w-5 text-emerald-700" />
+              <Award className="h-5 w-5 text-emerald-700" />
 
               <h2 className="font-semibold text-emerald-950">
                 Profile Completion
@@ -1070,7 +1069,7 @@ export default function ProfileOverview() {
         <Section
           title="Professional Skills"
           description="Highlight your clinical and professional skills."
-          icon={<Sparkles className="h-5 w-5" />}
+          icon={<Award className="h-5 w-5" />}
         >
           <div className="flex gap-3">
             <input
