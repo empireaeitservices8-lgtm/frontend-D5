@@ -87,10 +87,10 @@ export default function AdminSubscriptionsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-500">
-                        {sub.endDate
-                          ? new Date(String(sub.endDate)).toLocaleDateString(
-                              "en-IN"
-                            )
+                        {sub.endsAt || sub.endDate
+                          ? new Date(
+                              String(sub.endsAt ?? sub.endDate)
+                            ).toLocaleDateString("en-IN")
                           : "—"}
                       </td>
                     </tr>

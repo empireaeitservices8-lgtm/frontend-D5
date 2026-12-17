@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import { History, Loader2, AlertCircle } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import AdminPagination from "@/components/dashboard/admin/AdminPagination";
 
 export default function AdminAuditLogsPage() {
   const [logs, setLogs] = useState<Array<Record<string, unknown>>>([]);
   const [entityType, setEntityType] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -14,8 +18,12 @@ export default function AdminAuditLogsPage() {
     const id = window.setTimeout(() => {
       setLoading(true);
       adminService
-        .listAuditLogs({ entityType: entityType || undefined })
-        .then((res) => setLogs(res.items))
+        .listAuditLogs({ entityType: entityType || undefined, page })
+        .then((res) => {
+          setLogs(res.items);
+          setTotal(res.total);
+          setTotalPages(res.totalPages || 1);
+        })
         .catch((err) =>
           setError(
             err instanceof Error ? err.message : "Unable to load audit logs."
@@ -24,7 +32,7 @@ export default function AdminAuditLogsPage() {
         .finally(() => setLoading(false));
     }, 0);
     return () => window.clearTimeout(id);
-  }, [entityType]);
+  }, [entityType, page]);
 
   return (
     <div className="space-y-6">
@@ -48,7 +56,10 @@ export default function AdminAuditLogsPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <select
           value={entityType}
-          onChange={(e) => setEntityType(e.target.value)}
+          onChange={(e) => {
+            setEntityType(e.target.value);
+            setPage(1);
+          }}
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
         >
           <option value="">All Entity Types</option>
@@ -100,6 +111,15 @@ export default function AdminAuditLogsPage() {
               );
             })}
           </div>
+        )}
+        {!loading && logs.length > 0 && (
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            itemCount={logs.length}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>

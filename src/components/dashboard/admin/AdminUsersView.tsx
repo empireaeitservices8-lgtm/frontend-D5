@@ -9,8 +9,10 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import AdminPagination from "@/components/dashboard/admin/AdminPagination";
 
 type AdminUser = Awaited<
   ReturnType<typeof adminService.listUsers>
@@ -29,13 +31,19 @@ export default function AdminUsersView({
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const id = window.setTimeout(() => setDebouncedSearch(search), 350);
+    const id = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 350);
     return () => window.clearTimeout(id);
   }, [search]);
 
@@ -47,15 +55,18 @@ export default function AdminUsersView({
         role,
         status: statusFilter || undefined,
         search: debouncedSearch.trim() || undefined,
+        page,
         limit: 50,
       });
       setUsers(res.items);
+      setTotal(res.total);
+      setTotalPages(res.totalPages || 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load users.");
     } finally {
       setLoading(false);
     }
-  }, [role, statusFilter, debouncedSearch]);
+  }, [role, statusFilter, debouncedSearch, page]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void loadUsers(), 0);
@@ -89,11 +100,22 @@ export default function AdminUsersView({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-brand-dark">
-          {title}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-brand-dark">
+            {title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void loadUsers()}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
       </div>
 
       {message && (
@@ -124,7 +146,10 @@ export default function AdminUsersView({
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
           className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700"
         >
           <option value="">All Account Statuses</option>
@@ -232,6 +257,15 @@ export default function AdminUsersView({
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && users.length > 0 && (
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            itemCount={users.length}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>

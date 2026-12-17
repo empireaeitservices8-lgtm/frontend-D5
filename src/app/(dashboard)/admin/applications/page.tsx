@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import { Loader2, AlertCircle } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import AdminPagination from "@/components/dashboard/admin/AdminPagination";
 
 export default function AdminApplicationsPage() {
   const [items, setItems] = useState<
     Awaited<ReturnType<typeof adminService.listApplications>>["items"]
   >([]);
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -16,8 +20,12 @@ export default function AdminApplicationsPage() {
     const id = window.setTimeout(() => {
       setLoading(true);
       adminService
-        .listApplications({ status: statusFilter || undefined })
-        .then((res) => setItems(res.items))
+        .listApplications({ status: statusFilter || undefined, page })
+        .then((res) => {
+          setItems(res.items);
+          setTotal(res.total);
+          setTotalPages(res.totalPages || 1);
+        })
         .catch((err) =>
           setError(
             err instanceof Error ? err.message : "Unable to load applications."
@@ -26,7 +34,7 @@ export default function AdminApplicationsPage() {
         .finally(() => setLoading(false));
     }, 0);
     return () => window.clearTimeout(id);
-  }, [statusFilter]);
+  }, [statusFilter, page]);
 
   return (
     <div className="space-y-6">
@@ -49,7 +57,10 @@ export default function AdminApplicationsPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
           className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
         >
           <option value="">All Statuses</option>
@@ -114,6 +125,15 @@ export default function AdminApplicationsPage() {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && items.length > 0 && (
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            itemCount={items.length}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>

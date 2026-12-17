@@ -84,9 +84,9 @@ export default function AdminOverviewPage() {
     {
       label: "Pending Verifications",
       value:
-        (s.pendingCredentialVerifications ?? 0) +
+        (s.pendingCredentials ?? 0) +
         (s.pendingEmployerVerifications ?? 0),
-      sub: `${s.pendingCredentialVerifications ?? 0} credentials · ${s.pendingEmployerVerifications ?? 0} orgs`,
+      sub: `${s.pendingCredentials ?? 0} credentials · ${s.pendingEmployerVerifications ?? 0} orgs`,
       icon: ShieldAlert,
       href: "/admin/credential-verification",
       color: "bg-red-50 text-red-700",

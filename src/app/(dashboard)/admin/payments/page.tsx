@@ -79,7 +79,7 @@ export default function AdminPaymentsPage() {
                       <td className="px-4 py-3 text-xs text-slate-600">
                         <p>
                           {String(p.provider)}
-                          {p.isTestMode ? " (Test)" : ""}
+                          {(p.isTestPayment ?? p.isTestMode) ? " (Test)" : ""}
                         </p>
                         <p className="text-slate-400">
                           {String(p.transactionRef || p.invoiceNumber || "-")}

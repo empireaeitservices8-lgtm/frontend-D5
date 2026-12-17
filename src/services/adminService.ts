@@ -120,6 +120,7 @@ export const adminService = {
         };
       }>;
       total: number;
+      totalPages: number;
     }>(`/admin/applications${qs ? `?${qs}` : ""}`);
     return res.data;
   },

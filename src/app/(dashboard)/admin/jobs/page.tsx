@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import AdminPagination from "@/components/dashboard/admin/AdminPagination";
 
 type AdminJob = Awaited<
   ReturnType<typeof adminService.listJobs>
@@ -20,13 +21,19 @@ export default function AdminJobsPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const id = window.setTimeout(() => setDebouncedSearch(search), 350);
+    const id = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 350);
     return () => window.clearTimeout(id);
   }, [search]);
 
@@ -37,14 +44,17 @@ export default function AdminJobsPage() {
       const res = await adminService.listJobs({
         search: debouncedSearch.trim() || undefined,
         status: statusFilter || undefined,
+        page,
       });
       setJobs(res.items);
+      setTotal(res.total);
+      setTotalPages(res.totalPages || 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load jobs.");
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, page]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void loadJobs(), 0);
@@ -117,7 +127,10 @@ export default function AdminJobsPage() {
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
           className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
         >
           <option value="">All Statuses</option>
@@ -224,6 +237,15 @@ export default function AdminJobsPage() {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && jobs.length > 0 && (
+          <AdminPagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            itemCount={jobs.length}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>
