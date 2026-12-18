@@ -25,6 +25,7 @@ import {
 import type {
   DetailedEmployer,
 } from "@/types/employerDetails";
+import EmployerMessageButton from "./EmployerMessageButton";
 
 interface EmployerDetailsProps {
   employer: DetailedEmployer;
@@ -221,6 +222,8 @@ export default function EmployerDetails({
                   View Open Jobs
                   <ArrowRight size={17} />
                 </Link>
+
+                <EmployerMessageButton employerId={employer.id} />
 
                 {details.website && (
                   <a

@@ -51,6 +51,31 @@ function createQuery(filters: object) {
 
 export type MessageScope = "job-seeker" | "employer";
 
+export interface EmployerMessagingEligibility {
+  canMessage: boolean;
+  hasRelationship: boolean;
+  hasChatAccess: boolean;
+  existingConversationId: string | null;
+}
+
+export interface ShortlistedCandidateMessageOption {
+  jobSeekerId: string;
+  userId: string;
+  fullName: string;
+  initials: string;
+  designation: string;
+  specialty: string;
+  jobTitle: string;
+  applicationStatus: string;
+  existingConversationId: string | null;
+}
+
+export interface ShortlistedCandidatesResponse {
+  chatAccess: boolean;
+  hasActivePlan: boolean;
+  items: ShortlistedCandidateMessageOption[];
+}
+
 export const messageService = {
   // Get all conversations
 
@@ -60,6 +85,22 @@ export const messageService = {
   ) {
     return apiRequest<PaginatedConversations>(
       `/${scope}/conversations${createQuery(filters)}`
+    );
+  },
+
+  // Check whether current job seeker can message an employer
+  checkEmployerEligibility(employerId: string) {
+    return apiRequest<EmployerMessagingEligibility>(
+      `/job-seeker/conversations/employer-eligibility/${encodeURIComponent(
+        employerId
+      )}`
+    );
+  },
+
+  // List shortlisted applicants for employer messaging picker
+  getShortlistedCandidates(search?: string) {
+    return apiRequest<ShortlistedCandidatesResponse>(
+      `/employer/conversations/shortlisted-candidates${createQuery({ search })}`
     );
   },
 

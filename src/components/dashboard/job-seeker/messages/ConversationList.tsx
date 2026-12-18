@@ -22,9 +22,10 @@ interface ConversationListProps {
   selectedId: string | null;
   onSelect: (conversationId: string) => void;
   onMarkAllAsRead: () => void;
+  scope?: "job-seeker" | "employer";
 }
 
-const filters: {
+const jobSeekerFilters: {
   value: ConversationFilter;
   label: string;
 }[] = [
@@ -46,6 +47,24 @@ const filters: {
   },
 ];
 
+const employerFilters: {
+  value: ConversationFilter;
+  label: string;
+}[] = [
+  {
+    value: "ALL",
+    label: "All",
+  },
+  {
+    value: "UNREAD",
+    label: "Unread",
+  },
+  {
+    value: "PROFESSIONAL",
+    label: "Candidates",
+  },
+];
+
 function formatTime(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
     hour: "numeric",
@@ -59,7 +78,9 @@ export default function ConversationList({
   selectedId,
   onSelect,
   onMarkAllAsRead,
+  scope = "job-seeker",
 }: ConversationListProps) {
+  const filters = scope === "employer" ? employerFilters : jobSeekerFilters;
   const [search, setSearch] = useState("");
 
   const [filter, setFilter] =

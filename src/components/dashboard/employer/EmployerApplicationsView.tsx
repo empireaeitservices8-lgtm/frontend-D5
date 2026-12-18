@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Download,
@@ -12,12 +14,15 @@ import {
   FileText,
   Save,
   X,
+  MessageCircle,
 } from "lucide-react";
 import {
   employerService,
   type EmployerApplicationSummary,
   type EmployerJobDto,
 } from "@/services/employerService";
+import { messageService } from "@/services/messageService";
+import { ApiError } from "@/lib/api";
 
 const statusColors: Record<string, string> = {
   SUBMITTED: "bg-blue-50 text-blue-700",
@@ -40,6 +45,7 @@ export default function EmployerApplicationsView({
   heading?: string;
   subtitle?: string;
 }) {
+  const router = useRouter();
   const [applications, setApplications] = useState<
     EmployerApplicationSummary[]
   >([]);
@@ -57,6 +63,8 @@ export default function EmployerApplicationsView({
   const [notesDraft, setNotesDraft] = useState("");
   const [statusNote, setStatusNote] = useState("");
   const [updating, setUpdating] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatNeedsPlan, setChatNeedsPlan] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -175,6 +183,36 @@ export default function EmployerApplicationsView({
     }
   }
 
+  async function handleMessageCandidate() {
+    if (!detail?.candidate?.userId || startingChat) return;
+    setStartingChat(true);
+    setError("");
+    setChatNeedsPlan(false);
+    try {
+      const conv = await messageService.createConversation(
+        {
+          participantId: detail.candidate.userId,
+          type: "PROFESSIONAL",
+        },
+        "employer"
+      );
+      router.push(
+        `/employer/messages?conversation=${encodeURIComponent(conv.data.id)}`
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        setChatNeedsPlan(true);
+      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to start conversation with candidate."
+      );
+    } finally {
+      setStartingChat(false);
+    }
+  }
+
   async function handleScheduleInterview() {
     if (!detail || !ivDateTime || updating) return;
     setUpdating(true);
@@ -244,9 +282,19 @@ export default function EmployerApplicationsView({
         </div>
       )}
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle size={18} />
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={18} />
+            <span>{error}</span>
+          </div>
+          {chatNeedsPlan && (
+            <Link
+              href="/employer/membership"
+              className="text-xs font-semibold text-brand-primary underline"
+            >
+              Upgrade Employer Membership
+            </Link>
+          )}
         </div>
       )}
 
@@ -397,13 +445,28 @@ export default function EmployerApplicationsView({
                   </p>
                 </div>
 
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    statusColors[detail.status] || "bg-slate-100 text-slate-700"
-                  }`}
-                >
-                  {detail.status.replace(/_/g, " ")}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={startingChat}
+                    onClick={() => void handleMessageCandidate()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60"
+                  >
+                    {startingChat ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <MessageCircle size={14} />
+                    )}
+                    Message Candidate
+                  </button>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      statusColors[detail.status] || "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {detail.status.replace(/_/g, " ")}
+                  </span>
+                </div>
               </div>
 
               {/* Actions */}

@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   X,
   Building2,
@@ -18,8 +20,12 @@ import {
   FileText,
   AlertTriangle,
   CalendarClock,
+  MessageCircle,
+  Loader2,
 } from "lucide-react";
 
+import { messageService } from "@/services/messageService";
+import { ApiError } from "@/lib/api";
 import type {
   JobApplication,
 } from "@/types/jobApplication";
@@ -43,10 +49,17 @@ export default function ApplicationDetails({
   onClose,
   onWithdraw,
 }: ApplicationDetailsProps) {
+  const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [confirmWithdrawal, setConfirmWithdrawal] =
     useState(false);
+
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState<{
+    message: string;
+    needsPlan?: boolean;
+  } | null>(null);
 
   const [error, setError] = useState("");
 
@@ -75,6 +88,36 @@ export default function ApplicationDetails({
       year: "numeric",
       timeZone: "Asia/Kolkata",
     }).format(new Date(value));
+  }
+
+  async function handleMessageEmployer() {
+    if (!application.employerId || startingChat) return;
+    setStartingChat(true);
+    setChatError(null);
+    try {
+      const conv = await messageService.createConversation(
+        {
+          participantId: application.employerId,
+          type: "EMPLOYER",
+        },
+        "job-seeker"
+      );
+      onClose();
+      router.push(
+        `/job-seeker/messages?conversation=${encodeURIComponent(conv.data.id)}`
+      );
+    } catch (err) {
+      const needsPlan = err instanceof ApiError && err.status === 403;
+      setChatError({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to open conversation with employer.",
+        needsPlan,
+      });
+    } finally {
+      setStartingChat(false);
+    }
   }
 
   function handleWithdrawal() {
@@ -152,11 +195,44 @@ export default function ApplicationDetails({
                 {application.location}
               </p>
 
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 <ApplicationStatusBadge
                   status={application.status}
                 />
+
+                {application.employerId && (
+                  <button
+                    type="button"
+                    disabled={startingChat}
+                    onClick={() => void handleMessageEmployer()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-secondary disabled:opacity-60"
+                  >
+                    {startingChat ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <MessageCircle size={14} />
+                    )}
+                    Message Employer
+                  </button>
+                )}
               </div>
+
+              {chatError && (
+                <div
+                  role="alert"
+                  className="mt-3 rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-800"
+                >
+                  <p>{chatError.message}</p>
+                  {chatError.needsPlan && (
+                    <Link
+                      href="/job-seeker/membership"
+                      className="mt-1.5 inline-block font-semibold text-brand-primary underline"
+                    >
+                      View Job Seeker Membership Plans
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
 
           </div>

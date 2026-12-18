@@ -12,6 +12,7 @@ export interface JobApplication {
   id: string;
   jobId: string;
   jobTitle: string;
+  employerId?: string;
   employerName: string;
   location: string;
   coverLetter: string;

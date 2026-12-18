@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
   X,
@@ -18,10 +19,15 @@ import {
   Clock3,
   CheckCircle2,
   MessageSquare,
+  MessageCircle,
+  Loader2,
   UserRound,
   ArrowUpRight,
   CalendarDays,
 } from "lucide-react";
+
+import { messageService } from "@/services/messageService";
+import { ApiError } from "@/lib/api";
 
 import type {
   JobInvitation,
@@ -48,6 +54,7 @@ export default function InvitationDetails({
   onClose,
   onRespond,
 }: InvitationDetailsProps) {
+  const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [responseMessage, setResponseMessage] =
@@ -56,6 +63,12 @@ export default function InvitationDetails({
   const [decision, setDecision] = useState<
     "ACCEPTED" | "DECLINED" | null
   >(null);
+
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState<{
+    message: string;
+    needsPlan?: boolean;
+  } | null>(null);
 
   const [error, setError] = useState("");
 
@@ -88,6 +101,36 @@ export default function InvitationDetails({
       year: "numeric",
       timeZone: "Asia/Kolkata",
     }).format(new Date(value));
+  }
+
+  async function handleMessageEmployer() {
+    if (!invitation.employerId || startingChat) return;
+    setStartingChat(true);
+    setChatError(null);
+    try {
+      const conv = await messageService.createConversation(
+        {
+          participantId: invitation.employerId,
+          type: "EMPLOYER",
+        },
+        "job-seeker"
+      );
+      onClose();
+      router.push(
+        `/job-seeker/messages?conversation=${encodeURIComponent(conv.data.id)}`
+      );
+    } catch (err) {
+      const needsPlan = err instanceof ApiError && err.status === 403;
+      setChatError({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to start conversation with employer.",
+        needsPlan,
+      });
+    } finally {
+      setStartingChat(false);
+    }
   }
 
   async function handleResponse() {
@@ -198,11 +241,46 @@ export default function InvitationDetails({
                 {invitation.employerName}
               </p>
 
-              <span
-                className={`mt-3 inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${status.className}`}
-              >
-                {status.label}
-              </span>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span
+                  className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${status.className}`}
+                >
+                  {status.label}
+                </span>
+
+                {invitation.employerId && (
+                  <button
+                    type="button"
+                    disabled={startingChat}
+                    onClick={() => void handleMessageEmployer()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-secondary disabled:opacity-60"
+                  >
+                    {startingChat ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <MessageCircle size={14} />
+                    )}
+                    Message Employer
+                  </button>
+                )}
+              </div>
+
+              {chatError && (
+                <div
+                  role="alert"
+                  className="mt-3 rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-800"
+                >
+                  <p>{chatError.message}</p>
+                  {chatError.needsPlan && (
+                    <Link
+                      href="/job-seeker/membership"
+                      className="mt-1.5 inline-block font-semibold text-brand-primary underline"
+                    >
+                      View Job Seeker Membership Plans
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
 
           </div>

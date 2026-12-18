@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
   ClipboardList,
@@ -22,12 +23,15 @@ import {
   AlertCircle,
   Loader2,
   Video,
+  MessageCircle,
 } from "lucide-react";
 
 import {
   applicationService,
   type JobSeekerApplicationItem,
 } from "@/services/applicationService";
+import { messageService } from "@/services/messageService";
+import { ApiError } from "@/lib/api";
 import { applicationStatuses } from "@/constants/applicationStatuses";
 import ApplicationStatusBadge from "./ApplicationStatusBadge";
 import type { ApplicationStatus } from "@/types/jobApplication";
@@ -36,6 +40,7 @@ type StatusFilter = "ALL" | ApplicationStatus;
 const PAGE_SIZE = 6;
 
 export default function MyApplications() {
+  const router = useRouter();
   const [items, setItems] = useState<JobSeekerApplicationItem[]>([]);
   const [statistics, setStatistics] = useState<Record<string, number>>({});
   const [total, setTotal] = useState(0);
@@ -54,6 +59,40 @@ export default function MyApplications() {
   );
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatNotice, setChatNotice] = useState<{
+    message: string;
+    needsPlan?: boolean;
+  } | null>(null);
+
+  async function handleMessageEmployer(app: JobSeekerApplicationItem) {
+    if (!app.employerId || startingChat) return;
+    setStartingChat(true);
+    setChatNotice(null);
+    try {
+      const conv = await messageService.createConversation(
+        {
+          participantId: app.employerId,
+          type: "EMPLOYER",
+        },
+        "job-seeker"
+      );
+      setSelected(null);
+      router.push(
+        `/job-seeker/messages?conversation=${encodeURIComponent(conv.data.id)}`
+      );
+    } catch (err) {
+      setChatNotice({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unable to open conversation with employer.",
+        needsPlan: err instanceof ApiError && err.status === 403,
+      });
+    } finally {
+      setStartingChat(false);
+    }
+  }
 
   const loadApplications = useCallback(async () => {
     try {
@@ -370,6 +409,7 @@ export default function MyApplications() {
                   onClick={() => {
                     setSelected(app);
                     setConfirmWithdraw(false);
+                    setChatNotice(null);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-semibold text-brand-primary hover:bg-emerald-100"
                 >
@@ -412,13 +452,46 @@ export default function MyApplications() {
           <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <ApplicationStatusBadge status={selected.status} />
+                <div className="flex flex-wrap items-center gap-3">
+                  <ApplicationStatusBadge status={selected.status} />
+                  {selected.employerId && (
+                    <button
+                      type="button"
+                      disabled={startingChat}
+                      onClick={() => void handleMessageEmployer(selected)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-secondary disabled:opacity-60"
+                    >
+                      {startingChat ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <MessageCircle size={14} />
+                      )}
+                      Message Employer
+                    </button>
+                  )}
+                </div>
                 <h2 className="mt-3 text-xl font-semibold text-brand-dark">
                   {selected.jobTitle}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
                   {selected.employerName} · {selected.location}
                 </p>
+                {chatNotice && (
+                  <div
+                    role="alert"
+                    className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+                  >
+                    <p>{chatNotice.message}</p>
+                    {chatNotice.needsPlan && (
+                      <Link
+                        href="/job-seeker/membership"
+                        className="mt-1 inline-block font-semibold text-brand-primary underline"
+                      >
+                        View Job Seeker Membership Plans
+                      </Link>
+                    )}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
