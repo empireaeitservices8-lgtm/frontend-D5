@@ -16,12 +16,16 @@ import {
   X,
   Compass,
   Inbox,
+  Newspaper,
+  Layers,
+  Sparkles,
 } from "lucide-react";
 
 import { networkService } from "@/services/networkService";
 
 import type {
   NetworkProfessional,
+  NetworkSuggestion,
   NetworkSummary,
   NetworkTab,
 } from "@/types/network";
@@ -29,9 +33,12 @@ import type {
 import NetworkProfessionalCard, {
   type NetworkAction,
 } from "./NetworkProfessionalCard";
+import NetworkFeedSection from "./NetworkFeedSection";
+import NetworkGroupsSection from "./NetworkGroupsSection";
 
 export default function ProfessionalNetwork() {
   const [professionals, setProfessionals] = useState<NetworkProfessional[]>([]);
+  const [suggestions, setSuggestions] = useState<NetworkSuggestion[]>([]);
   const [summary, setSummary] = useState<NetworkSummary>({
     totalConnections: 0,
     incomingRequests: 0,
@@ -44,13 +51,14 @@ export default function ProfessionalNetwork() {
   const loadNetwork = useCallback(async () => {
     try {
       setLoadingNetwork(true);
-      const [discoverRes, connectionsRes, receivedRes, sentRes, summaryRes] =
+      const [discoverRes, connectionsRes, receivedRes, sentRes, summaryRes, suggestionsRes] =
         await Promise.all([
           networkService.getProfessionals({ limit: 50 }),
           networkService.getConnections({ limit: 50 }),
           networkService.getReceivedRequests(),
           networkService.getSentRequests(),
           networkService.getSummary(),
+          networkService.getSuggestions(6).catch(() => ({ data: [] as NetworkSuggestion[] })),
         ]);
 
       const byId = new Map<string, NetworkProfessional>();
@@ -104,6 +112,7 @@ export default function ProfessionalNetwork() {
       }
 
       setProfessionals(Array.from(byId.values()));
+      setSuggestions(suggestionsRes.data ?? []);
       setSummary(summaryRes.data);
     } catch (err) {
       setError(
@@ -122,7 +131,32 @@ export default function ProfessionalNetwork() {
   }, [loadNetwork]);
 
   const [activeTab, setActiveTab] =
-    useState<NetworkTab>("DISCOVER");
+    useState<NetworkTab>("FEED");
+  const [requestDirection, setRequestDirection] = useState<"RECEIVED" | "SENT">("RECEIVED");
+  const [initialGroupId, setInitialGroupId] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const id = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab")?.toUpperCase();
+      const gId = params.get("groupId") || undefined;
+      if (gId) setInitialGroupId(gId);
+      if (
+        tabParam === "FEED" ||
+        tabParam === "CONNECTIONS" ||
+        tabParam === "REQUESTS" ||
+        tabParam === "DISCOVER" ||
+        tabParam === "GROUPS"
+      ) {
+        setActiveTab(tabParam);
+      } else if (tabParam === "RECEIVED" || tabParam === "SENT") {
+        setActiveTab("REQUESTS");
+        setRequestDirection(tabParam);
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const [search, setSearch] = useState("");
   const [specialty, setSpecialty] = useState("");
@@ -143,12 +177,10 @@ export default function ProfessionalNetwork() {
 
   const tabs = [
     {
-      id: "DISCOVER" as const,
-      label: "Discover Professionals",
-      icon: Compass,
-      count: professionals.filter(
-        (item) => item.connectionStatus === "NONE"
-      ).length,
+      id: "FEED" as const,
+      label: "Feed",
+      icon: Newspaper,
+      count: undefined,
     },
     {
       id: "CONNECTIONS" as const,
@@ -157,16 +189,24 @@ export default function ProfessionalNetwork() {
       count: summary.totalConnections,
     },
     {
-      id: "RECEIVED" as const,
-      label: "Received Requests",
+      id: "REQUESTS" as const,
+      label: "Connection Requests",
       icon: Inbox,
-      count: summary.incomingRequests,
+      count: summary.incomingRequests + summary.outgoingRequests,
     },
     {
-      id: "SENT" as const,
-      label: "Sent Requests",
-      icon: Send,
-      count: summary.outgoingRequests,
+      id: "DISCOVER" as const,
+      label: "Discover Professionals",
+      icon: Compass,
+      count: professionals.filter(
+        (item) => item.connectionStatus === "NONE"
+      ).length,
+    },
+    {
+      id: "GROUPS" as const,
+      label: "Groups",
+      icon: Layers,
+      count: undefined,
     },
   ];
 
@@ -202,6 +242,12 @@ export default function ProfessionalNetwork() {
           professional.connectionStatus === "NONE") ||
         (activeTab === "CONNECTIONS" &&
           professional.connectionStatus === "CONNECTED") ||
+        (activeTab === "REQUESTS" &&
+          requestDirection === "RECEIVED" &&
+          professional.connectionStatus === "REQUEST_RECEIVED") ||
+        (activeTab === "REQUESTS" &&
+          requestDirection === "SENT" &&
+          professional.connectionStatus === "REQUEST_SENT") ||
         (activeTab === "RECEIVED" &&
           professional.connectionStatus === "REQUEST_RECEIVED") ||
         (activeTab === "SENT" &&
@@ -331,6 +377,16 @@ export default function ProfessionalNetwork() {
     NetworkTab,
     { title: string; description: string }
   > = {
+    FEED: {
+      title: "No posts yet",
+      description:
+        "Posts from your connections and verified peers will appear here.",
+    },
+    GROUPS: {
+      title: "No specialty groups found",
+      description:
+        "Browse available healthcare specialty groups to collaborate with peers.",
+    },
     DISCOVER: {
       title: "No professionals found",
       description:
@@ -340,6 +396,16 @@ export default function ProfessionalNetwork() {
       title: "No connections yet",
       description:
         "Connect with healthcare professionals to build your professional network.",
+    },
+    REQUESTS: {
+      title:
+        requestDirection === "RECEIVED"
+          ? "No received requests"
+          : "No pending sent requests",
+      description:
+        requestDirection === "RECEIVED"
+          ? "New connection requests from other professionals will appear here."
+          : "Discover professionals and send connection requests to grow your network.",
     },
     RECEIVED: {
       title: "No received requests",
@@ -522,9 +588,11 @@ export default function ProfessionalNetwork() {
 
                 {tab.label}
 
-                <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px]">
-                  {tab.count}
-                </span>
+                {typeof tab.count === "number" && (
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px]">
+                    {tab.count}
+                  </span>
+                )}
 
               </button>
             );
@@ -532,8 +600,36 @@ export default function ProfessionalNetwork() {
 
         </div>
 
-        {/* Search and Filters */}
+        {/* Sub-toggle inside Connection Requests */}
+        {activeTab === "REQUESTS" && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3 bg-slate-50/50">
+            <button
+              type="button"
+              onClick={() => setRequestDirection("RECEIVED")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                requestDirection === "RECEIVED"
+                  ? "bg-white text-brand-primary shadow-sm"
+                  : "text-slate-600 hover:text-brand-dark"
+              }`}
+            >
+              Incoming ({summary.incomingRequests})
+            </button>
+            <button
+              type="button"
+              onClick={() => setRequestDirection("SENT")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                requestDirection === "SENT"
+                  ? "bg-white text-brand-primary shadow-sm"
+                  : "text-slate-600 hover:text-brand-dark"
+              }`}
+            >
+              Outgoing ({summary.outgoingRequests})
+            </button>
+          </div>
+        )}
 
+        {/* Search and Filters (for Connection / Discover views) */}
+        {(activeTab === "DISCOVER" || activeTab === "CONNECTIONS" || activeTab === "REQUESTS") && (
         <div className="space-y-4 p-5">
 
           <div className="grid gap-3 lg:grid-cols-[1fr_220px_220px]">
@@ -621,8 +717,69 @@ export default function ProfessionalNetwork() {
           </div>
 
         </div>
+        )}
 
       </section>
+
+      {/* Active View Content */}
+      {activeTab === "FEED" ? (
+        <NetworkFeedSection />
+      ) : activeTab === "GROUPS" ? (
+        <NetworkGroupsSection initialGroupId={initialGroupId} />
+      ) : (
+      <>
+      {/* Suggested Connections (shown inside Discover tab when real matches exist) */}
+      {activeTab === "DISCOVER" && suggestions.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-brand-dark">
+              <Sparkles size={17} className="text-emerald-600" />
+              Suggested Connections for You
+            </h2>
+            <span className="text-xs text-slate-400">
+              Based on specialty, qualifications, location & shared peers
+            </span>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {suggestions.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-4 space-y-3"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-brand-dark">{item.fullName}</p>
+                  <p className="text-xs text-slate-600">
+                    {item.designation} · {item.specialty}
+                  </p>
+                  {item.location && (
+                    <p className="text-[11px] text-slate-500">{item.location}</p>
+                  )}
+                  {item.suggestionReasons.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {item.suggestionReasons.map((reason) => (
+                        <span
+                          key={reason}
+                          className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
+                        >
+                          {reason}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleAction(item, "CONNECT")}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-primary px-3 py-2 text-xs font-semibold text-white hover:bg-brand-secondary"
+                >
+                  <UserPlus size={14} />
+                  Connect
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Professional Results */}
 
@@ -692,6 +849,8 @@ export default function ProfessionalNetwork() {
         )}
 
       </section>
+      </>
+      )}
 
       {/* Networking Guidelines */}
 

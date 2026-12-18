@@ -577,5 +577,118 @@ export const adminService = {
     );
     return res.data;
   },
+
+  async listNetworkGroups() {
+    const res = await apiRequest<
+      Array<{
+        id: string;
+        slug: string;
+        name: string;
+        specialty: string;
+        description: string | null;
+        isActive: boolean;
+        memberCount: number;
+        postCount: number;
+        createdAt: string;
+      }>
+    >("/admin/network/groups");
+    return res.data;
+  },
+
+  async createNetworkGroup(payload: {
+    name: string;
+    slug: string;
+    specialty: string;
+    description: string;
+    isActive?: boolean;
+  }) {
+    const res = await apiRequest<unknown>("/admin/network/groups", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  async updateNetworkGroup(
+    groupId: string,
+    payload: Partial<{
+      name: string;
+      slug: string;
+      specialty: string;
+      description: string;
+      isActive: boolean;
+    }>
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/network/groups/${encodeURIComponent(groupId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
+  async listNetworkReports(params: { status?: string; page?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.status) query.set("status", params.status);
+    if (params.page) query.set("page", String(params.page));
+    const qs = query.toString();
+    const res = await apiRequest<{
+      items: Array<{
+        id: string;
+        targetType: "POST" | "COMMENT";
+        postId?: string;
+        commentId?: string;
+        reason: string;
+        description: string;
+        status: string;
+        adminNotes?: string;
+        contentPreview: string;
+        contentStatus: string;
+        authorName: string;
+        createdAt: string;
+      }>;
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>(`/admin/network/reports${qs ? `?${qs}` : ""}`);
+    return res.data;
+  },
+
+  async moderateNetworkPost(
+    postId: string,
+    payload: { status: "PUBLISHED" | "HIDDEN" | "REMOVED"; moderationReason?: string }
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/network/posts/${encodeURIComponent(postId)}/moderate`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
+  async moderateNetworkComment(
+    commentId: string,
+    payload: { status: "PUBLISHED" | "HIDDEN" | "REMOVED"; moderationReason?: string }
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/network/comments/${encodeURIComponent(commentId)}/moderate`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
+  async resolveNetworkReport(
+    reportId: string,
+    payload: {
+      status: "DISMISSED" | "ACTION_TAKEN";
+      adminNotes?: string;
+      contentStatus?: "PUBLISHED" | "HIDDEN" | "REMOVED";
+    }
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/network/reports/${encodeURIComponent(reportId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
 };
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, FileSpreadsheet, Loader2, AlertCircle, Star, CheckCircle2 } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import AdminNetworkModerationPanel from "@/components/dashboard/admin/AdminNetworkModerationPanel";
 
 export default function AdminReportsPage() {
   const [from, setFrom] = useState("");
@@ -272,6 +273,9 @@ export default function AdminReportsPage() {
           </div>
         )}
       </div>
+
+      {/* Professional Network Moderation & Specialty Groups */}
+      <AdminNetworkModerationPanel />
     </div>
   );
 }

@@ -103,9 +103,17 @@ export default function NetworkProfessionalCard({
 
         <div className="-mt-9 flex items-end justify-between">
 
-          <div className="flex h-18 w-18 items-center justify-center rounded-full border-4 border-white bg-emerald-100 text-xl font-semibold text-brand-primary shadow-sm">
-            {professional.initials}
-          </div>
+          {professional.profileImage ? (
+            <img
+              src={professional.profileImage}
+              alt={professional.fullName}
+              className="h-18 w-18 rounded-full border-4 border-white object-cover shadow-sm"
+            />
+          ) : (
+            <div className="flex h-18 w-18 items-center justify-center rounded-full border-4 border-white bg-emerald-100 text-xl font-semibold text-brand-primary shadow-sm">
+              {professional.initials}
+            </div>
+          )}
 
           {professional.connectionStatus === "CONNECTED" && (
             <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
@@ -138,7 +146,7 @@ export default function NetworkProfessionalCard({
             <BadgeCheck
               size={19}
               className="shrink-0 text-emerald-600"
-              aria-label="Demo verified professional"
+              aria-label="Verified professional"
             />
           )}
 
