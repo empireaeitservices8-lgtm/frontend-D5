@@ -16,11 +16,18 @@ interface DashboardGuardProps {
   children: ReactNode;
 }
 
-const roleQuery: Record<UserRole, string> = {
+const roleQuery: Record<Exclude<UserRole, "ADMIN">, string> = {
   JOB_SEEKER: "job-seeker",
   EMPLOYER: "employer",
-  ADMIN: "admin",
 };
+
+function getLoginUrl(allowedRole: UserRole, pathname: string): string {
+  const safeRedirect = encodeURIComponent(pathname || "/");
+  if (allowedRole === "ADMIN") {
+    return `/admin/login?redirect=${safeRedirect}`;
+  }
+  return `/login?role=${roleQuery[allowedRole]}&redirect=${safeRedirect}`;
+}
 
 export default function DashboardGuard({
   allowedRole,
@@ -34,9 +41,7 @@ export default function DashboardGuard({
     if (loading || sessionError) return;
 
     if (!user) {
-      router.replace(
-        `/login?role=${roleQuery[allowedRole]}&redirect=${encodeURIComponent(pathname)}`
-      );
+      router.replace(getLoginUrl(allowedRole, pathname));
       return;
     }
 
@@ -80,9 +85,7 @@ export default function DashboardGuard({
             <button
               type="button"
               onClick={() =>
-                router.replace(
-                  `/login?role=${roleQuery[allowedRole]}&redirect=${encodeURIComponent(pathname)}`
-                )
+                router.replace(getLoginUrl(allowedRole, pathname))
               }
               className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
             >

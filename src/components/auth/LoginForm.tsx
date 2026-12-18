@@ -15,6 +15,7 @@ import {
   UserRound,
   Building2,
   ShieldCheck,
+  ChevronDown,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,38 +25,68 @@ import {
   type UserRole,
 } from "@/types/auth";
 
+type PublicLoginRole = "JOB_SEEKER" | "EMPLOYER";
+
 interface LoginFormProps {
   initialRole?: UserRole;
   redirectTo?: string;
+  adminOnly?: boolean;
 }
 
-const roles = [
+const publicRoles: Array<{
+  value: PublicLoginRole;
+  label: string;
+}> = [
   {
-    value: "JOB_SEEKER" as const,
+    value: "JOB_SEEKER",
     label: "Job Seeker",
-    icon: UserRound,
   },
   {
-    value: "EMPLOYER" as const,
+    value: "EMPLOYER",
     label: "Employer",
-    icon: Building2,
-  },
-  {
-    value: "ADMIN" as const,
-    label: "Admin",
-    icon: ShieldCheck,
   },
 ];
+
+function getSafeRedirectPath(
+  redirectTo: string | undefined,
+  dashboardPath: string
+): string {
+  if (!redirectTo) return dashboardPath;
+  const trimmed = redirectTo.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    trimmed.includes("..") ||
+    /[\u0000-\u001f]/.test(trimmed)
+  ) {
+    return dashboardPath;
+  }
+  const pathOnly = trimmed.split(/[?#]/)[0];
+  if (
+    pathOnly === dashboardPath ||
+    pathOnly.startsWith(`${dashboardPath}/`)
+  ) {
+    return trimmed;
+  }
+  return dashboardPath;
+}
 
 export default function LoginForm({
   initialRole = "JOB_SEEKER",
   redirectTo,
+  adminOnly = false,
 }: LoginFormProps) {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [role, setRole] =
-    useState<UserRole>(initialRole);
+  const resolvedPublicInitialRole: PublicLoginRole =
+    initialRole === "EMPLOYER" ? "EMPLOYER" : "JOB_SEEKER";
+
+  const [publicRole, setPublicRole] = useState<PublicLoginRole>(
+    resolvedPublicInitialRole
+  );
+  const role: UserRole = adminOnly ? "ADMIN" : publicRole;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -99,16 +130,7 @@ export default function LoginForm({
       const dashboardPath =
         dashboardRoutes[user.role];
 
-      const safeRedirect =
-        redirectTo &&
-        !redirectTo.includes("\\") &&
-        !/[\u0000-\u001f]/.test(redirectTo) &&
-        (
-          redirectTo === dashboardPath ||
-          redirectTo.startsWith(`${dashboardPath}/`)
-        )
-          ? redirectTo
-          : dashboardPath;
+      const safeRedirect = getSafeRedirectPath(redirectTo, dashboardPath);
 
       router.replace(safeRedirect);
       router.refresh();
@@ -128,51 +150,67 @@ export default function LoginForm({
       {/* Heading */}
 
       <div className="mb-8">
+        {adminOnly && (
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Admin Portal
+          </div>
+        )}
+
         <h1 className="text-3xl font-bold text-slate-900">
-          Welcome back
+          {adminOnly ? "Administrator sign in" : "Welcome back"}
         </h1>
 
         <p className="mt-2 text-sm text-slate-500">
-          Sign in to your D5 Connect account.
+          {adminOnly
+            ? "Sign in with an authorized D5 Connect administrator account."
+            : "Sign in to your D5 Connect account."}
         </p>
       </div>
 
-      {/* Role selection */}
+      {/* Role dropdown for public login (Job Seeker & Employer only) */}
 
-      <div className="mb-6">
-        <label className="mb-3 block text-sm font-medium text-slate-700">
-          Sign in as
-        </label>
+      {!adminOnly && (
+        <div className="mb-6">
+          <label
+            htmlFor="login-role"
+            className="mb-2 block text-sm font-medium text-slate-700"
+          >
+            Sign in as
+          </label>
 
-        <div className="grid grid-cols-3 gap-3">
-          {roles.map((item) => {
-            const Icon = item.icon;
-            const selected = role === item.value;
+          <div className="relative">
+            {publicRole === "EMPLOYER" ? (
+              <Building2 className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            ) : (
+              <UserRound className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            )}
 
-            return (
-              <button
-                key={item.value}
-                type="button"
-                disabled={loading}
-                aria-pressed={selected}
-                onClick={() => {
-                  setRole(item.value);
-                  setError("");
-                }}
-                className={`flex flex-col items-center gap-2 rounded-xl border p-4 text-sm font-medium transition-all ${
-                  selected
-                    ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                    : "border-slate-200 bg-white text-slate-500 hover:border-emerald-300"
-                }`}
-              >
-                <Icon className="h-5 w-5" />
+            <select
+              id="login-role"
+              value={publicRole}
+              disabled={loading}
+              onChange={(event) => {
+                const nextRole =
+                  event.target.value === "EMPLOYER"
+                    ? "EMPLOYER"
+                    : "JOB_SEEKER";
+                setPublicRole(nextRole);
+                setError("");
+              }}
+              className="h-12 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-11 pr-10 text-sm font-medium text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-50"
+            >
+              {publicRoles.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
 
-                {item.label}
-              </button>
-            );
-          })}
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Error message */}
 

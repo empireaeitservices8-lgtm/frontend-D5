@@ -1,5 +1,4 @@
 import LoginForm from "@/components/auth/LoginForm";
-import type { UserRole } from "@/types/auth";
 
 interface LoginPageProps {
   searchParams: Promise<{
@@ -13,12 +12,9 @@ export default async function LoginPage({
 }: LoginPageProps) {
   const params = await searchParams;
 
-  const role: UserRole =
-    params.role === "employer"
-      ? "EMPLOYER"
-      : params.role === "admin"
-        ? "ADMIN"
-        : "JOB_SEEKER";
+  // Never allow ?role=admin on public login; restrict to JOB_SEEKER or EMPLOYER
+  const role =
+    params.role === "employer" ? "EMPLOYER" : "JOB_SEEKER";
 
   return (
     <LoginForm
