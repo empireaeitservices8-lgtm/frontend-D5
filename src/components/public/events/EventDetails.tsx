@@ -30,11 +30,14 @@ interface EventDetailsProps {
   event: DetailedEvent;
 }
 
-const categoryLabels = {
+const categoryLabels: Record<string, string> = {
   CONFERENCE: "Conference",
   WORKSHOP: "Workshop",
   WEBINAR: "Webinar",
   COURSE: "Professional Course",
+  JOB_FAIR: "Healthcare Job Fair",
+  HEALTH_FAIR: "Health Fair",
+  SHORT_COURSE: "Short Course",
 };
 
 const modeLabels = {
@@ -43,7 +46,7 @@ const modeLabels = {
   HYBRID: "Hybrid",
 };
 
-const fallbackImages = {
+const fallbackImages: Record<string, string> = {
   CONFERENCE:
     "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1400&q=85",
 
@@ -54,6 +57,15 @@ const fallbackImages = {
     "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=85",
 
   COURSE:
+    "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1400&q=85",
+
+  JOB_FAIR:
+    "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1400&q=85",
+
+  HEALTH_FAIR:
+    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1400&q=85",
+
+  SHORT_COURSE:
     "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1400&q=85",
 };
 

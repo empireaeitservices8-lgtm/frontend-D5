@@ -33,9 +33,15 @@ export default function NewsDetailsPage() {
             (raw.category as NewsCategory) || "INDUSTRY_UPDATES",
           coverImage: raw.coverImage ? String(raw.coverImage) : undefined,
           author: String(raw.author || "D5 Connect Editorial"),
+          authorDesignation: raw.authorDesignation
+            ? String(raw.authorDesignation)
+            : undefined,
           publishedAt: String(raw.publishedAt || new Date().toISOString()),
           readingTime: Number(raw.readingTime || 4),
           isFeatured: Boolean(raw.isFeatured),
+          isPinned: Boolean(raw.isPinned),
+          viewCount: typeof raw.viewCount === "number" ? raw.viewCount : 0,
+          isBookmarked: Boolean(raw.isBookmarked),
           introduction: String(raw.excerpt || ""),
           sections: [
             {

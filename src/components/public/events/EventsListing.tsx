@@ -28,6 +28,9 @@ const categories = [
   { label: "Conferences", value: "CONFERENCE" },
   { label: "Workshops", value: "WORKSHOP" },
   { label: "Webinars", value: "WEBINAR" },
+  { label: "Job Fairs", value: "JOB_FAIR" },
+  { label: "Health Fairs", value: "HEALTH_FAIR" },
+  { label: "Short Courses", value: "SHORT_COURSE" },
   { label: "Courses", value: "COURSE" },
 ];
 

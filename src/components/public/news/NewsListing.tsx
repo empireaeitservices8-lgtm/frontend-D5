@@ -23,11 +23,14 @@ import type { NewsArticle } from "@/types/news";
 
 const categories = [
   { label: "All News", value: "ALL" },
+  { label: "Healthcare Policy", value: "Healthcare Policy" },
+  { label: "Medical Research", value: "Medical Research" },
+  { label: "Hospital News", value: "Hospital News" },
+  { label: "Career Tips", value: "Career Tips" },
+  { label: "General Healthcare News", value: "General Healthcare News" },
   { label: "Industry Updates", value: "INDUSTRY_UPDATES" },
   { label: "Medical Innovation", value: "MEDICAL_INNOVATION" },
   { label: "Career Guidance", value: "CAREER_GUIDANCE" },
-  { label: "Recruitment Trends", value: "RECRUITMENT_TRENDS" },
-  { label: "Healthcare Education", value: "HEALTHCARE_EDUCATION" },
 ];
 
 const fallbackImage =

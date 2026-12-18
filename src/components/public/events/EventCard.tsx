@@ -19,7 +19,10 @@ interface EventCardProps {
     event: HealthcareEvent;
 }
 
-const categoryStyles = {
+const categoryStyles: Record<
+    string,
+    { label: string; icon: typeof UsersRound; color: string }
+> = {
     CONFERENCE: {
         label: "Conference",
         icon: UsersRound,
@@ -39,6 +42,21 @@ const categoryStyles = {
         label: "Workshop",
         icon: HeartPulse,
         color: "bg-orange-50 text-orange-700",
+    },
+    JOB_FAIR: {
+        label: "Job Fair",
+        icon: UsersRound,
+        color: "bg-teal-50 text-teal-700",
+    },
+    HEALTH_FAIR: {
+        label: "Health Fair",
+        icon: HeartPulse,
+        color: "bg-rose-50 text-rose-700",
+    },
+    SHORT_COURSE: {
+        label: "Short Course",
+        icon: GraduationCap,
+        color: "bg-indigo-50 text-indigo-700",
     },
 };
 

@@ -93,6 +93,11 @@ export const jobSeekerNavigation: DashboardNavGroup[] = [
         icon: GraduationCap,
       },
       {
+        label: "Healthcare News",
+        href: "/job-seeker/news",
+        icon: Newspaper,
+      },
+      {
         label: "Messages",
         href: "/job-seeker/messages",
         icon: MessageSquare,
@@ -179,6 +184,16 @@ export const employerNavigation: DashboardNavGroup[] = [
         label: "Saved Candidates",
         href: "/employer/saved-candidates",
         icon: Bookmark,
+      },
+      {
+        label: "Host Events & Courses",
+        href: "/employer/events",
+        icon: GraduationCap,
+      },
+      {
+        label: "Healthcare News",
+        href: "/employer/news",
+        icon: Newspaper,
       },
     ],
   },

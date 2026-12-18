@@ -650,6 +650,9 @@ export default function DashboardEvents() {
               <option value="CONFERENCE">Conferences</option>
               <option value="WORKSHOP">Workshops</option>
               <option value="WEBINAR">Webinars</option>
+              <option value="JOB_FAIR">Job Fairs</option>
+              <option value="HEALTH_FAIR">Health Fairs</option>
+              <option value="SHORT_COURSE">Short Courses</option>
               <option value="COURSE">Courses</option>
 
             </select>

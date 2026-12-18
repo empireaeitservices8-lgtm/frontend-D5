@@ -12,9 +12,12 @@ import {
   CheckCircle2,
   Newspaper,
   List,
+  Eye,
+  Pin,
 } from "lucide-react";
 
 import ShareArticle from "@/components/public/news/ShareArticle";
+import BookmarkArticleButton from "@/components/public/news/BookmarkArticleButton";
 
 import type {
   DetailedNewsArticle,
@@ -32,7 +35,17 @@ const categoryLabels = {
   HEALTHCARE_EDUCATION: "Healthcare Education",
 };
 
-const fallbackImages = {
+const fallbackImages: Record<string, string> = {
+  "Healthcare Policy":
+    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1600&q=85",
+  "Medical Research":
+    "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=1600&q=85",
+  "Hospital News":
+    "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1600&q=85",
+  "Career Tips":
+    "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1600&q=85",
+  "General Healthcare News":
+    "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1600&q=85",
   INDUSTRY_UPDATES:
     "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1600&q=85",
 
@@ -119,10 +132,16 @@ export default function NewsDetails({
             Back to News
           </Link>
 
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-emerald-100 px-4 py-2 text-xs font-semibold text-brand-primary">
               {getCategoryLabel(article.category)}
             </span>
+            {article.isPinned && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900">
+                <Pin size={13} />
+                Pinned
+              </span>
+            )}
           </div>
 
           <h1 className="mt-6 text-4xl font-semibold leading-[1.15] tracking-tight text-brand-dark sm:text-5xl lg:text-6xl">
@@ -149,7 +168,7 @@ export default function NewsDetails({
                 </p>
 
                 <p className="mt-1 text-xs text-slate-500">
-                  Editorial Team
+                  {article.authorDesignation || "Editorial Contributor"}
                 </p>
               </div>
 
@@ -163,6 +182,20 @@ export default function NewsDetails({
             <div className="flex items-center gap-2 text-sm text-slate-500">
               <Clock3 size={17} />
               {article.readingTime} min read
+            </div>
+
+            {typeof article.viewCount === "number" && (
+              <div className="flex items-center gap-1.5 text-sm text-slate-500">
+                <Eye size={16} />
+                {article.viewCount} views
+              </div>
+            )}
+
+            <div className="ml-auto">
+              <BookmarkArticleButton
+                articleId={article.id}
+                initialBookmarked={Boolean(article.isBookmarked)}
+              />
             </div>
 
           </div>
@@ -180,7 +213,7 @@ export default function NewsDetails({
               fallbackImages.INDUSTRY_UPDATES
             }
             fallbackSrc={fallbackImages.INDUSTRY_UPDATES}
-            alt={`Illustrative cover for ${article.title}`}
+            alt={`Cover image for ${article.title}`}
             fill
             preload
             sizes="(max-width: 1280px) 100vw, 1280px"
@@ -188,10 +221,6 @@ export default function NewsDetails({
           />
 
         </div>
-
-        <p className="mt-3 text-xs text-slate-500">
-          Illustrative image and demonstration editorial content.
-        </p>
 
         {/* Article Body */}
 

@@ -238,11 +238,47 @@ export default function AdminCoursesPage() {
                     {String(course.duration)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">
                     {cStatus}
                   </span>
-                  {cStatus !== "PUBLISHED" ? (
+                  {cStatus === "PENDING_APPROVAL" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void adminService
+                            .approveCourse(id)
+                            .then(() => {
+                              setMessage("Course approved and published.");
+                              return loadCourses();
+                            })
+                        }
+                        className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const reason = window.prompt(
+                            "Rejection reason (min 5 chars):"
+                          );
+                          if (reason) {
+                            void adminService
+                              .rejectCourse(id, reason)
+                              .then(() => {
+                                setMessage("Course rejected.");
+                                return loadCourses();
+                              });
+                          }
+                        }}
+                        className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  ) : cStatus !== "PUBLISHED" ? (
                     <button
                       type="button"
                       onClick={() => void handleToggleStatus(id, "PUBLISHED")}
@@ -253,10 +289,10 @@ export default function AdminCoursesPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => void handleToggleStatus(id, "DRAFT")}
+                      onClick={() => void handleToggleStatus(id, "ARCHIVED")}
                       className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
                     >
-                      Unpublish
+                      Archive
                     </button>
                   )}
                 </div>

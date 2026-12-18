@@ -2,7 +2,10 @@ export type EventType =
   | "CONFERENCE"
   | "WORKSHOP"
   | "WEBINAR"
-  | "COURSE";
+  | "COURSE"
+  | "JOB_FAIR"
+  | "HEALTH_FAIR"
+  | "SHORT_COURSE";
 
 export type EventMode =
   | "ONLINE"
@@ -19,10 +22,14 @@ export interface HealthcareEvent {
   image?: string;
   startDate: string;
   endDate?: string;
+  registrationDeadline?: string;
   location: string;
   duration: string;
   price: number;
+  isFree?: boolean;
   currency: string;
+  capacity?: number;
+  registeredCount?: number;
   certificateProvided: boolean;
   registrationOpen: boolean;
   isFeatured: boolean;

@@ -334,6 +334,61 @@ export const adminService = {
     return res.data;
   },
 
+  async listEventRegistrations(eventId: string) {
+    const res = await apiRequest<Array<Record<string, unknown>>>(
+      `/admin/events/${encodeURIComponent(eventId)}/registrations`
+    );
+    return res.data;
+  },
+
+  async approveEvent(id: string, body: { isFeatured?: boolean } = {}) {
+    const res = await apiRequest<unknown>(
+      `/admin/events/${encodeURIComponent(id)}/approve`,
+      { method: "POST", body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async rejectEvent(id: string, reason: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/events/${encodeURIComponent(id)}/reject`,
+      { method: "POST", body: JSON.stringify({ reason }) }
+    );
+    return res.data;
+  },
+
+  async cancelEvent(id: string, reason?: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/events/${encodeURIComponent(id)}/cancel`,
+      { method: "POST", body: JSON.stringify({ reason }) }
+    );
+    return res.data;
+  },
+
+  async archiveEvent(id: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/events/${encodeURIComponent(id)}/archive`,
+      { method: "POST" }
+    );
+    return res.data;
+  },
+
+  async markEventRegistrationAttended(eventId: string, registrationId: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/events/${encodeURIComponent(eventId)}/registrations/${encodeURIComponent(registrationId)}/attend`,
+      { method: "PATCH" }
+    );
+    return res.data;
+  },
+
+  async sendUpcomingEventReminders() {
+    const res = await apiRequest<{ eventsScanned: number; remindersSent: number }>(
+      "/admin/events/send-reminders",
+      { method: "POST" }
+    );
+    return res.data;
+  },
+
   async listCourses() {
     const res = await apiRequest<Array<Record<string, unknown>>>("/admin/courses");
     return res.data;
@@ -355,6 +410,30 @@ export const adminService = {
     return res.data;
   },
 
+  async approveCourse(id: string, body: { isFeatured?: boolean } = {}) {
+    const res = await apiRequest<unknown>(
+      `/admin/courses/${encodeURIComponent(id)}/approve`,
+      { method: "POST", body: JSON.stringify(body) }
+    );
+    return res.data;
+  },
+
+  async rejectCourse(id: string, reason: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/courses/${encodeURIComponent(id)}/reject`,
+      { method: "POST", body: JSON.stringify({ reason }) }
+    );
+    return res.data;
+  },
+
+  async completeCourseEnrollment(enrollmentId: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/course-enrollments/${encodeURIComponent(enrollmentId)}/complete`,
+      { method: "PATCH" }
+    );
+    return res.data;
+  },
+
   async listNews() {
     const res = await apiRequest<Array<Record<string, unknown>>>("/admin/news");
     return res.data;
@@ -372,6 +451,25 @@ export const adminService = {
     const res = await apiRequest<unknown>(
       `/admin/news/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
+  async approveNews(
+    id: string,
+    payload: { scheduledAt?: string | null; isFeatured?: boolean; isPinned?: boolean } = {}
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/news/${encodeURIComponent(id)}/approve`,
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
+  async rejectNews(id: string, reason: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/news/${encodeURIComponent(id)}/reject`,
+      { method: "POST", body: JSON.stringify({ reason }) }
     );
     return res.data;
   },

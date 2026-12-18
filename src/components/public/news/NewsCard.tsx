@@ -10,6 +10,8 @@ import {
   UsersRound,
   Newspaper,
   BookOpen,
+  Eye,
+  Pin,
 } from "lucide-react";
 
 import type { NewsArticle } from "@/types/news";
@@ -18,7 +20,35 @@ interface NewsCardProps {
   article: NewsArticle;
 }
 
-const categoryStyles = {
+const categoryStyles: Record<
+  string,
+  { label: string; icon: typeof Newspaper; color: string }
+> = {
+  "Healthcare Policy": {
+    label: "Healthcare Policy",
+    icon: Newspaper,
+    color: "bg-emerald-50 text-emerald-700",
+  },
+  "Medical Research": {
+    label: "Medical Research",
+    icon: BrainCircuit,
+    color: "bg-cyan-50 text-cyan-700",
+  },
+  "Hospital News": {
+    label: "Hospital News",
+    icon: UsersRound,
+    color: "bg-violet-50 text-violet-700",
+  },
+  "Career Tips": {
+    label: "Career Tips",
+    icon: GraduationCap,
+    color: "bg-blue-50 text-blue-700",
+  },
+  "General Healthcare News": {
+    label: "General Healthcare News",
+    icon: BookOpen,
+    color: "bg-orange-50 text-orange-700",
+  },
   INDUSTRY_UPDATES: {
     label: "Industry Updates",
     icon: Newspaper,
@@ -104,6 +134,13 @@ export default function NewsCard({
 
         </span>
 
+        {article.isPinned && (
+          <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-900 shadow-sm">
+            <Pin size={12} />
+            Pinned
+          </span>
+        )}
+
       </Link>
 
       {/* Article Content */}
@@ -129,6 +166,13 @@ export default function NewsCard({
             {article.readingTime} min read
 
           </div>
+
+          {typeof article.viewCount === "number" && (
+            <div className="flex items-center gap-1">
+              <Eye size={14} />
+              {article.viewCount} views
+            </div>
+          )}
 
         </div>
 
@@ -165,11 +209,16 @@ export default function NewsCard({
 
           </div>
 
-          <span className="text-xs font-medium text-slate-600">
-
-            {article.author}
-
-          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-slate-600">
+              {article.author}
+            </p>
+            {article.authorDesignation && (
+              <p className="truncate text-[11px] text-slate-400">
+                {article.authorDesignation}
+              </p>
+            )}
+          </div>
 
         </div>
 

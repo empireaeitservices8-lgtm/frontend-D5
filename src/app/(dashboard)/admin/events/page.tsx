@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CalendarClock, Plus, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  CalendarClock,
+  Plus,
+  CheckCircle2,
+  AlertCircle,
+  Bell,
+  Users,
+  Archive,
+  Star,
+} from "lucide-react";
 import { adminService } from "@/services/adminService";
 
 function getLocalDateTimeMin() {
@@ -29,6 +38,12 @@ export default function AdminEventsPage() {
   const [certificateProvided, setCertificateProvided] = useState(true);
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("PUBLISHED");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [registrantsModal, setRegistrantsModal] = useState<{
+    eventId: string;
+    title: string;
+    items: Array<Record<string, unknown>>;
+  } | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -181,6 +196,9 @@ export default function AdminEventsPage() {
               <option value="CONFERENCE">Conference</option>
               <option value="WORKSHOP">Workshop</option>
               <option value="WEBINAR">Webinar</option>
+              <option value="JOB_FAIR">Job Fair</option>
+              <option value="HEALTH_FAIR">Health Fair</option>
+              <option value="SHORT_COURSE">Short Course</option>
               <option value="COURSE">Course</option>
             </select>
           </div>
@@ -320,14 +338,54 @@ export default function AdminEventsPage() {
       </form>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="flex items-center gap-2 font-semibold text-brand-dark">
-          <CalendarClock size={18} className="text-brand-secondary" />
-          All Events ({events.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-semibold text-brand-dark">
+            <CalendarClock size={18} className="text-brand-secondary" />
+            All Events ({events.length}) ·{" "}
+            <span className="text-xs font-normal text-slate-500">
+              Pending Approval:{" "}
+              {events.filter((e) => e.status === "PENDING_APPROVAL").length}
+            </span>
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING_APPROVAL">Pending Approval</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="DRAFT">Draft</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="CANCELLED">Cancelled</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+            <button
+              type="button"
+              onClick={() =>
+                void adminService
+                  .sendUpcomingEventReminders()
+                  .then((res) =>
+                    setMessage(
+                      `Processed ${res.eventsScanned} upcoming event(s); sent ${res.remindersSent} reminder(s).`
+                    )
+                  )
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"
+            >
+              <Bell size={13} />
+              Send 24h Reminders
+            </button>
+          </div>
+        </div>
         <div className="mt-4 divide-y divide-slate-100">
-          {events.map((ev) => {
+          {events
+            .filter((e) => statusFilter === "ALL" || e.status === statusFilter)
+            .map((ev) => {
             const id = String(ev.id);
             const evStatus = String(ev.status);
+            const featured = Boolean(ev.isFeatured);
             return (
               <div
                 key={id}
@@ -340,38 +398,113 @@ export default function AdminEventsPage() {
                   <p className="text-xs text-slate-500">
                     {String(ev.category)} · {String(ev.mode)} ·{" "}
                     {String(ev.location)} ·{" "}
-                    {new Date(String(ev.startDate)).toLocaleString("en-IN")}
+                    {new Date(String(ev.startDate)).toLocaleString("en-IN")} ·{" "}
+                    {Number(ev.registrationsCount || 0)} participants
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">
                     {evStatus}
                   </span>
-                  {evStatus !== "PUBLISHED" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void adminService
+                        .updateEvent(id, { isFeatured: !featured })
+                        .then(loadEvents)
+                    }
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                      featured
+                        ? "bg-blue-100 text-blue-800"
+                        : "border border-slate-200 text-slate-500"
+                    }`}
+                  >
+                    <Star size={12} />
+                    {featured ? "Featured" : "Feature"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void adminService.listEventRegistrations(id).then((items) =>
+                        setRegistrantsModal({
+                          eventId: id,
+                          title: String(ev.title),
+                          items,
+                        })
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600"
+                  >
+                    <Users size={12} />
+                    Registrants
+                  </button>
+                  {(evStatus === "PENDING_APPROVAL" || evStatus === "DRAFT" || evStatus === "REJECTED") && (
                     <button
                       type="button"
-                      onClick={() => void handleToggleStatus(id, "PUBLISHED")}
+                      onClick={() =>
+                        void adminService
+                          .approveEvent(id)
+                          .then(() => {
+                            setMessage("Event approved and published.");
+                            return loadEvents();
+                          })
+                          .catch((err) =>
+                            setError(err instanceof Error ? err.message : "Failed")
+                          )
+                      }
                       className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"
                     >
-                      Publish
+                      Approve
                     </button>
                   )}
-                  {evStatus === "PUBLISHED" && (
+                  {evStatus === "PENDING_APPROVAL" && (
                     <button
                       type="button"
-                      onClick={() => void handleToggleStatus(id, "DRAFT")}
-                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                      onClick={() => {
+                        const r = window.prompt("Rejection reason (min 5 characters):");
+                        if (r) {
+                          void adminService
+                            .rejectEvent(id, r)
+                            .then(() => {
+                              setMessage("Event rejected.");
+                              return loadEvents();
+                            })
+                            .catch((err) =>
+                              setError(err instanceof Error ? err.message : "Failed")
+                            );
+                        }
+                      }}
+                      className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700"
                     >
-                      Unpublish
+                      Reject
                     </button>
                   )}
-                  {evStatus !== "CANCELLED" && (
+                  {evStatus !== "CANCELLED" && evStatus !== "ARCHIVED" && (
                     <button
                       type="button"
-                      onClick={() => void handleToggleStatus(id, "CANCELLED")}
+                      onClick={() =>
+                        void adminService
+                          .cancelEvent(id, "Cancelled by administration")
+                          .then(() => {
+                            setMessage("Event cancelled and attendees notified.");
+                            return loadEvents();
+                          })
+                      }
                       className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
                     >
                       Cancel
+                    </button>
+                  )}
+                  {evStatus !== "ARCHIVED" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void adminService.archiveEvent(id).then(loadEvents)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600"
+                    >
+                      <Archive size={12} />
+                      Archive
                     </button>
                   )}
                 </div>
@@ -380,6 +513,68 @@ export default function AdminEventsPage() {
           })}
         </div>
       </div>
+
+      {registrantsModal && (
+        <div className="rounded-2xl border border-emerald-200 bg-white p-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-brand-dark">
+              Participants — {registrantsModal.title}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setRegistrantsModal(null)}
+              className="text-xs font-semibold text-slate-500 hover:underline"
+            >
+              Close
+            </button>
+          </div>
+          {registrantsModal.items.length === 0 ? (
+            <p className="text-xs text-slate-500">No registrations recorded.</p>
+          ) : (
+            <div className="divide-y divide-slate-100 text-xs">
+              {registrantsModal.items.map((reg) => {
+                const rUser = (reg.user as Record<string, unknown>) || {};
+                const rId = String(reg.id);
+                const rStatus = String(reg.status);
+                return (
+                  <div key={rId} className="flex items-center justify-between py-2.5">
+                    <span>
+                      <strong>{String(rUser.fullName || "Participant")}</strong> (
+                      {String(rUser.email || "")}) · Status: <strong>{rStatus}</strong>
+                    </span>
+                    {rStatus === "REGISTERED" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void adminService
+                            .markEventRegistrationAttended(
+                              registrantsModal.eventId,
+                              rId
+                            )
+                            .then(() =>
+                              adminService.listEventRegistrations(
+                                registrantsModal.eventId
+                              )
+                            )
+                            .then((items) =>
+                              setRegistrantsModal({
+                                ...registrantsModal,
+                                items,
+                              })
+                            )
+                        }
+                        className="rounded-lg bg-emerald-50 px-3 py-1 font-semibold text-emerald-800"
+                      >
+                        Mark Attended & Issue Certificate
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
