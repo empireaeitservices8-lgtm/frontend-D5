@@ -26,6 +26,7 @@ import EmployerSearchBar from "@/components/public/employers/EmployerSearchBar";
 import EmployerFilters from "@/components/public/employers/EmployerFilters";
 
 import { publicService } from "@/services/publicService";
+import PublicFetchBanner from "@/components/common/PublicFetchBanner";
 import type { Employer } from "@/types/employer";
 
 import {
@@ -44,13 +45,33 @@ export default function EmployerListing() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [employers, setEmployers] = useState<Employer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
     publicService
       .listEmployers({ limit: 50 })
-      .then((res) => setEmployers(res.items as unknown as Employer[]))
-      .catch(() => {});
-  }, []);
+      .then((res) => {
+        if (!active) return;
+        setEmployers(res.items as unknown as Employer[]);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load employers right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const organizationTypes = useMemo(
     () =>
@@ -345,6 +366,16 @@ export default function EmployerListing() {
             {/* Employer Results */}
 
             <div>
+              <PublicFetchBanner
+                loading={loading}
+                error={error}
+                loadingMessage="Loading healthcare employers..."
+                onRetry={() => {
+                  setError("");
+                  setLoading(true);
+                  setReloadKey((k) => k + 1);
+                }}
+              />
 
               {/* Results Header */}
 

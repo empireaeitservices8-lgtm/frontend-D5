@@ -1,5 +1,5 @@
 
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 import Link from "next/link";
 
 import {
@@ -61,27 +61,45 @@ const sectionClass =
   "rounded-2xl border border-slate-200 bg-white p-6 sm:p-8";
 
 function formatDate(date: string) {
+  const parsed = date ? new Date(date) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return "Date TBA";
+  }
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(date));
+  }).format(parsed);
+}
+
+function formatEventPrice(price?: number | null, currency?: string) {
+  const safePrice =
+    typeof price === "number" && Number.isFinite(price) ? price : 0;
+  if (safePrice === 0) return "Free";
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: currency || "INR",
+      maximumFractionDigits: 0,
+    }).format(safePrice);
+  } catch {
+    return `INR ${safePrice}`;
+  }
 }
 
 export default function EventDetails({
   event,
 }: EventDetailsProps) {
   const { details } = event;
+  const categoryLabel =
+    categoryLabels[event.category] ||
+    (typeof event.category === "string"
+      ? event.category.replaceAll("_", " ")
+      : "Event");
+  const modeLabel = modeLabels[event.mode] || event.mode || "Online";
 
-  const price =
-    event.price === 0
-      ? "Free"
-      : new Intl.NumberFormat("en-IN", {
-          style: "currency",
-          currency: event.currency,
-          maximumFractionDigits: 0,
-        }).format(event.price);
+  const price = formatEventPrice(event.price, event.currency);
 
   const dateLabel =
     event.endDate &&
@@ -110,12 +128,12 @@ export default function EventDetails({
     {
       icon: Globe,
       label: "Event Mode",
-      value: modeLabels[event.mode],
+      value: modeLabel,
     },
     {
       icon: GraduationCap,
       label: "Category",
-      value: categoryLabels[event.category],
+      value: categoryLabel,
     },
     {
       icon: Award,
@@ -179,11 +197,11 @@ export default function EventDetails({
             <div className="flex flex-col justify-center p-7 sm:p-10 lg:p-12">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white">
-                  {categoryLabels[event.category]}
+                  {categoryLabel}
                 </span>
 
                 <span className="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-emerald-100">
-                  {modeLabels[event.mode]}
+                  {modeLabel}
                 </span>
               </div>
 
@@ -225,11 +243,13 @@ export default function EventDetails({
             {/* Event Image */}
 
             <div className="relative min-h-[280px] bg-emerald-800 lg:min-h-[420px]">
-              <Image
+              <SafeImage
                 src={
                   event.image ||
-                  fallbackImages[event.category]
+                  fallbackImages[event.category] ||
+                  fallbackImages.CONFERENCE
                 }
+                fallbackSrc={fallbackImages.CONFERENCE}
                 alt={`Illustrative image for ${event.title}`}
                 fill
                 preload
@@ -544,7 +564,7 @@ export default function EventDetails({
                     />
                   )}
 
-                  {modeLabels[event.mode]}
+                  {modeLabel}
                 </div>
 
                 {event.certificateProvided && (

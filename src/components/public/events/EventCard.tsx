@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
     CalendarDays,
@@ -48,31 +48,49 @@ const modeLabels = {
     HYBRID: "Hybrid",
 };
 
+function formatCurrency(amount: number, currency?: string) {
+    try {
+        return new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: currency || "INR",
+            maximumFractionDigits: 0,
+        }).format(amount);
+    } catch {
+        return `INR ${amount}`;
+    }
+}
+
 export default function EventCard({
     event,
 }: EventCardProps) {
-    const category = categoryStyles[event.category];
+    const category = categoryStyles[event.category] ?? {
+        label:
+            typeof event.category === "string"
+                ? event.category.replaceAll("_", " ")
+                : "Event",
+        color: "bg-emerald-50 text-emerald-700",
+        icon: CalendarDays,
+    };
 
     const Icon = category.icon;
 
-    const formattedDate = new Intl.DateTimeFormat(
-        "en-IN",
-        {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-            timeZone: "UTC",
-        }
-    ).format(new Date(event.startDate));
+    const parsedDate = event.startDate
+        ? new Date(event.startDate)
+        : null;
+    const formattedDate =
+        parsedDate && !Number.isNaN(parsedDate.getTime())
+            ? new Intl.DateTimeFormat("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                  timeZone: "UTC",
+              }).format(parsedDate)
+            : "Date TBA";
 
     const formattedPrice =
-        event.price === 0
+        !event.price || event.price === 0
             ? "Free"
-            : new Intl.NumberFormat("en-IN", {
-                style: "currency",
-                currency: event.currency,
-                maximumFractionDigits: 0,
-            }).format(event.price);
+            : formatCurrency(event.price, event.currency);
 
     return (
         <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-950/5">
@@ -84,12 +102,13 @@ export default function EventCard({
             >
 
                 {event.image ? (
-                    <Image
+                    <SafeImage
                         src={event.image}
                         alt={event.title}
                         fill
                         sizes="(max-width: 640px) 100vw, 25vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        fallback={<Icon size={64} strokeWidth={1.2} />}
                     />
                 ) : (
                     <Icon size={64} strokeWidth={1.2} />
@@ -104,7 +123,7 @@ export default function EventCard({
                 {/* Event Mode */}
 
                 <span className="absolute right-4 top-4 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
-                    {modeLabels[event.mode]}
+                    {modeLabels[event.mode] ?? event.mode ?? "Online"}
                 </span>
 
             </div>

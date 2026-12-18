@@ -77,12 +77,19 @@ export default function JobCard({ job }: JobCardProps) {
 
   const Icon = specialty.icon;
 
-  const formatSalary = (amount: number) =>
-    new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: job.currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
+  const formatSalary = (amount?: number | null) => {
+    const safeAmount =
+      typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
+    try {
+      return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: job.currency || "INR",
+        maximumFractionDigits: 0,
+      }).format(safeAmount);
+    } catch {
+      return `INR ${safeAmount}`;
+    }
+  };
 
   return (
     <article className="group flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-all duration-200 hover:border-emerald-300 hover:shadow-md">
@@ -180,11 +187,11 @@ export default function JobCard({ job }: JobCardProps) {
       <div className="mt-5 flex flex-wrap gap-2">
 
         <span className="rounded-md bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-          {jobTypeLabels[job.jobType]}
+          {jobTypeLabels[job.jobType] || job.jobType || "Full Time"}
         </span>
 
         <span className="rounded-md bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-          {workModeLabels[job.workMode]}
+          {workModeLabels[job.workMode] || job.workMode || "On-site"}
         </span>
 
       </div>

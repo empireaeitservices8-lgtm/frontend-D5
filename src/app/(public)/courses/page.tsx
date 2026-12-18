@@ -23,6 +23,7 @@ export default function PublicCoursesPage() {
   const loadCourses = useCallback(async () => {
     try {
       setLoading(true);
+      setError("");
       const res = await publicService.listCourses({
         search: search.trim() || undefined,
         mode: mode || undefined,

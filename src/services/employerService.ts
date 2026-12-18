@@ -1,4 +1,4 @@
-import { API_URL, apiRequest } from "@/lib/api";
+import { apiDownloadBlob, apiRequest } from "@/lib/api";
 
 export interface EmployerProfileDto {
   id: string;
@@ -410,12 +410,10 @@ export const employerService = {
   },
 
   async downloadApplicationResume(id: string) {
-    const res = await fetch(
-      `${API_URL}/employer/applications/${encodeURIComponent(id)}/resume`,
-      { credentials: "include", cache: "no-store" }
+    return apiDownloadBlob(
+      `/employer/applications/${encodeURIComponent(id)}/resume`,
+      "Unable to download candidate resume"
     );
-    if (!res.ok) throw new Error("Unable to download candidate resume");
-    return res.blob();
   },
 
   // Interviews
@@ -637,12 +635,10 @@ export const employerService = {
   },
 
   async downloadVerificationDoc(id: string) {
-    const res = await fetch(
-      `${API_URL}/employer/verification/${encodeURIComponent(id)}/download`,
-      { credentials: "include", cache: "no-store" }
+    return apiDownloadBlob(
+      `/employer/verification/${encodeURIComponent(id)}/download`,
+      "Unable to download verification document"
     );
-    if (!res.ok) throw new Error("Unable to download verification document");
-    return res.blob();
   },
 };
 

@@ -22,7 +22,7 @@ export default function StatCard({
     <>
       <div className="flex items-start justify-between">
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-xl ${colorStyles[stat.color]}`}
+          className={`flex h-12 w-12 items-center justify-center rounded-xl ${colorStyles[stat.color] || colorStyles.emerald}`}
         >
           <Icon size={23} />
         </div>

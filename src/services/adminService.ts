@@ -1,4 +1,4 @@
-import { API_URL, apiRequest } from "@/lib/api";
+import { API_URL, apiDownloadBlob, apiRequest } from "@/lib/api";
 
 export const adminService = {
   async getOverview() {
@@ -185,12 +185,10 @@ export const adminService = {
   },
 
   async downloadCredential(id: string) {
-    const res = await fetch(
-      `${API_URL}/admin/credentials/${encodeURIComponent(id)}/download`,
-      { credentials: "include", cache: "no-store" }
+    return apiDownloadBlob(
+      `/admin/credentials/${encodeURIComponent(id)}/download`,
+      "Unable to download document"
     );
-    if (!res.ok) throw new Error("Unable to download document");
-    return res.blob();
   },
 
   async listEmployerVerifications(params: { status?: string; search?: string } = {}) {
@@ -233,12 +231,10 @@ export const adminService = {
   },
 
   async downloadEmployerDoc(id: string) {
-    const res = await fetch(
-      `${API_URL}/admin/employer-verifications/${encodeURIComponent(id)}/download`,
-      { credentials: "include", cache: "no-store" }
+    return apiDownloadBlob(
+      `/admin/employer-verifications/${encodeURIComponent(id)}/download`,
+      "Unable to download document"
     );
-    if (!res.ok) throw new Error("Unable to download document");
-    return res.blob();
   },
 
   async listCategories(kind?: string) {

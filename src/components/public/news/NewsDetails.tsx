@@ -1,5 +1,5 @@
 
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 import Link from "next/link";
 
 import {
@@ -50,12 +50,23 @@ const fallbackImages = {
 };
 
 function formatDate(date: string) {
+  const parsed = date ? new Date(date) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return "Recently published";
+  }
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(date));
+  }).format(parsed);
+}
+
+function getCategoryLabel(category: string) {
+  return (
+    categoryLabels[category as keyof typeof categoryLabels] ||
+    (category ? category.replaceAll("_", " ") : "Healthcare News")
+  );
 }
 
 export default function NewsDetails({
@@ -88,7 +99,7 @@ export default function NewsDetails({
           <ChevronRight size={14} />
 
           <span className="font-medium text-brand-dark">
-            {categoryLabels[article.category]}
+            {getCategoryLabel(article.category)}
           </span>
 
         </div>
@@ -110,7 +121,7 @@ export default function NewsDetails({
 
           <div className="mt-8">
             <span className="rounded-full bg-emerald-100 px-4 py-2 text-xs font-semibold text-brand-primary">
-              {categoryLabels[article.category]}
+              {getCategoryLabel(article.category)}
             </span>
           </div>
 
@@ -162,11 +173,13 @@ export default function NewsDetails({
 
         <div className="relative mt-9 h-[280px] overflow-hidden rounded-3xl bg-emerald-100 sm:h-[420px] lg:h-[520px]">
 
-          <Image
+          <SafeImage
             src={
               article.coverImage ||
-              fallbackImages[article.category]
+              fallbackImages[article.category] ||
+              fallbackImages.INDUSTRY_UPDATES
             }
+            fallbackSrc={fallbackImages.INDUSTRY_UPDATES}
             alt={`Illustrative cover for ${article.title}`}
             fill
             preload

@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   ArrowLeft,
@@ -58,6 +58,9 @@ export default function EmployerDetails({
     },
   ];
 
+  const brandColor = employer.brandColor || "bg-emerald-50 text-emerald-700";
+  const isHexColor = brandColor.startsWith("#");
+
   return (
     <div className="bg-brand-background">
 
@@ -111,7 +114,7 @@ export default function EmployerDetails({
           <div className="relative h-44 overflow-hidden bg-gradient-to-r from-emerald-950 to-emerald-700 sm:h-60">
 
             {details.coverImage ? (
-              <Image
+              <SafeImage
                 src={details.coverImage}
                 alt={`${employer.name} cover`}
                 fill
@@ -140,27 +143,30 @@ export default function EmployerDetails({
 
             <div
               className={`relative -mt-12 flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-4 border-white shadow-md sm:h-28 sm:w-28 ${
-                employer.brandColor.startsWith("#")
-                  ? ""
-                  : employer.brandColor
+                isHexColor ? "" : brandColor
               }`}
               style={
-                employer.brandColor.startsWith("#")
+                isHexColor
                   ? {
-                      backgroundColor: `${employer.brandColor}20`,
-                      color: employer.brandColor,
+                      backgroundColor: `${brandColor}20`,
+                      color: brandColor,
                     }
                   : undefined
               }
             >
 
               {employer.logo ? (
-                <Image
+                <SafeImage
                   src={employer.logo}
                   alt={`${employer.name} logo`}
                   fill
                   sizes="112px"
                   className="object-contain bg-white p-3"
+                  fallback={
+                    <span className="text-3xl font-extrabold">
+                      {employer.initials}
+                    </span>
+                  }
                 />
               ) : (
                 <span className="text-3xl font-extrabold">

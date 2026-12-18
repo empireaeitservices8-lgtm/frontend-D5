@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PublicFetchBanner from "@/components/common/PublicFetchBanner";
 import HeroSection from "@/components/public/home/HeroSection";
 import SpecialtySection from "@/components/public/home/SpecialtySection";
 import FeaturedJobs from "@/components/public/home/FeaturedJobs";
@@ -19,6 +20,8 @@ import type { NewsArticle } from "@/types/news";
 
 export default function HomeContent() {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [data, setData] = useState<{
     featuredJobs: Job[];
     trustedEmployers: Employer[];
@@ -52,16 +55,33 @@ export default function HomeContent() {
           specialties: res.specialties || [],
         });
       })
-      .catch(() => {
-        // Leave empty arrays so clean empty states are shown
+      .catch((err) => {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load live marketplace data right now."
+        );
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [reloadKey]);
 
   return (
     <>
       <HeroSection />
       <SpecialtySection specialties={data.specialties} />
+      {error && !loading && (
+        <div className="mx-auto mt-6 max-w-7xl px-5 sm:px-8">
+          <PublicFetchBanner
+            error={error}
+            className=""
+            onRetry={() => {
+              setError("");
+              setLoading(true);
+              setReloadKey((k) => k + 1);
+            }}
+          />
+        </div>
+      )}
       <FeaturedJobs jobs={data.featuredJobs} loading={loading} />
       <TrustedEmployers employers={data.trustedEmployers} loading={loading} />
       <FeaturedProfessionals

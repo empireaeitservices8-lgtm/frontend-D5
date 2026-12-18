@@ -1,4 +1,4 @@
-import { API_URL, apiRequest } from "@/lib/api";
+import { apiDownloadBlob, apiRequest } from "@/lib/api";
 
 export interface ApplicationStatusHistoryItem {
   id: string;
@@ -120,12 +120,10 @@ export const applicationService = {
   },
 
   async downloadApplicationResume(id: string) {
-    const response = await fetch(
-      `${API_URL}/job-seeker/applications/${encodeURIComponent(id)}/resume`,
-      { credentials: "include", cache: "no-store" }
+    return apiDownloadBlob(
+      `/job-seeker/applications/${encodeURIComponent(id)}/resume`,
+      "Unable to download resume"
     );
-    if (!response.ok) throw new Error("Unable to download resume");
-    return response.blob();
   },
 };
 

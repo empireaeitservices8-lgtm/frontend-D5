@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import SafeImage from "@/components/common/SafeImage";
 import {
   Building2,
   UploadCloud,
@@ -218,12 +219,15 @@ export default function EmployerProfilePage() {
         </h2>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <div className="flex items-center gap-4 rounded-xl border border-slate-200 p-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50">
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50">
               {profile?.logo ? (
-                <img
+                <SafeImage
                   src={profile.logo}
-                  alt={profile.organizationName}
-                  className="h-full w-full object-contain"
+                  alt={profile.organizationName || "Organization logo"}
+                  fill
+                  sizes="64px"
+                  className="object-contain"
+                  fallback={<Building2 size={28} className="text-brand-secondary" />}
                 />
               ) : (
                 <Building2 size={28} className="text-brand-secondary" />
@@ -256,12 +260,15 @@ export default function EmployerProfilePage() {
           </div>
 
           <div className="flex items-center gap-4 rounded-xl border border-slate-200 p-4">
-            <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+            <div className="relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
               {profile?.coverImage ? (
-                <img
+                <SafeImage
                   src={profile.coverImage}
                   alt="Cover"
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="96px"
+                  className="object-cover"
+                  fallback={<ImageIcon size={24} className="text-slate-400" />}
                 />
               ) : (
                 <ImageIcon size={24} className="text-slate-400" />

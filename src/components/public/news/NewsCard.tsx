@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   ArrowRight,
@@ -49,19 +49,29 @@ const categoryStyles = {
 export default function NewsCard({
   article,
 }: NewsCardProps) {
-  const category = categoryStyles[article.category];
+  const category = categoryStyles[article.category] ?? {
+    label:
+      typeof article.category === "string"
+        ? article.category.replaceAll("_", " ")
+        : "Healthcare News",
+    color: "bg-emerald-50 text-emerald-700",
+    icon: Clock3,
+  };
 
   const Icon = category.icon;
 
-  const formattedDate = new Intl.DateTimeFormat(
-    "en-IN",
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }
-  ).format(new Date(article.publishedAt));
+  const parsedDate = article.publishedAt
+    ? new Date(article.publishedAt)
+    : null;
+  const formattedDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? new Intl.DateTimeFormat("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(parsedDate)
+      : "Recently published";
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-950/5">
@@ -74,12 +84,13 @@ export default function NewsCard({
       >
 
         {article.coverImage ? (
-          <Image
+          <SafeImage
             src={article.coverImage}
             alt={article.title}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
+            fallback={<Icon size={72} strokeWidth={1.2} />}
           />
         ) : (
           <Icon size={72} strokeWidth={1.2} />

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   CalendarDays,
@@ -38,24 +38,29 @@ export default function DashboardEventCard({
   onRegister,
   onCancel,
 }: DashboardEventCardProps) {
-  const formattedDate = new Intl.DateTimeFormat(
-    "en-IN",
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "Asia/Kolkata",
-    }
-  ).format(new Date(event.startDate));
+  const parsedDate = event.startDate ? new Date(event.startDate) : null;
+  const formattedDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? new Intl.DateTimeFormat("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "Asia/Kolkata",
+        }).format(parsedDate)
+      : "Date TBA";
 
-  const formattedPrice =
-    event.price === 0
-      ? "Free"
-      : new Intl.NumberFormat("en-IN", {
-          style: "currency",
-          currency: event.currency,
-          maximumFractionDigits: 0,
-        }).format(event.price);
+  let formattedPrice = "Free";
+  if (event.price && event.price > 0) {
+    try {
+      formattedPrice = new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: event.currency || "INR",
+        maximumFractionDigits: 0,
+      }).format(event.price);
+    } catch {
+      formattedPrice = `INR ${event.price}`;
+    }
+  }
 
   const hasStarted =
     now > 0 &&
@@ -79,12 +84,21 @@ export default function DashboardEventCard({
       <div className="relative h-44 overflow-hidden bg-emerald-50">
 
         {event.image ? (
-          <Image
+          <SafeImage
             src={event.image}
             alt={event.title}
             fill
             sizes="(max-width: 768px) 100vw, 33vw"
             className="object-cover"
+            fallback={
+              <div className="flex h-full items-center justify-center bg-gradient-to-br from-emerald-100 to-teal-50">
+                <GraduationCap
+                  size={65}
+                  strokeWidth={1.2}
+                  className="text-brand-secondary"
+                />
+              </div>
+            }
           />
         ) : (
           <div className="flex h-full items-center justify-center bg-gradient-to-br from-emerald-100 to-teal-50">

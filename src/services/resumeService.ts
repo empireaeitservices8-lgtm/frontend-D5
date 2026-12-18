@@ -1,5 +1,5 @@
 
-import { API_URL, apiRequest } from "@/lib/api";
+import { apiDownloadBlob, apiRequest } from "@/lib/api";
 
 import type {
   Resume,
@@ -78,18 +78,9 @@ export const resumeService = {
   // Download resume
 
   async downloadResume(resumeId: string) {
-    const response = await fetch(
-      `${API_URL}/job-seeker/resumes/${encodeURIComponent(resumeId)}/download`,
-      {
-        credentials: "include",
-        cache: "no-store",
-      }
+    return apiDownloadBlob(
+      `/job-seeker/resumes/${encodeURIComponent(resumeId)}/download`,
+      "Unable to download resume."
     );
-
-    if (!response.ok) {
-      throw new Error("Unable to download resume.");
-    }
-
-    return response.blob();
   },
 };

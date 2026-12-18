@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   BadgeCheck,
@@ -19,7 +19,8 @@ interface EmployerCardProps {
 export default function EmployerCard({
   employer,
 }: EmployerCardProps) {
-  const isHexColor = employer.brandColor.startsWith("#");
+  const brandColor = employer.brandColor || "bg-emerald-50 text-emerald-700";
+  const isHexColor = brandColor.startsWith("#");
 
   return (
     <article className="group flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-all duration-200 hover:border-emerald-300 hover:shadow-md">
@@ -30,25 +31,30 @@ export default function EmployerCard({
 
         <div
           className={`relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 ${
-            isHexColor ? "" : employer.brandColor
+            isHexColor ? "" : brandColor
           }`}
           style={
             isHexColor
               ? {
-                  backgroundColor: `${employer.brandColor}15`,
-                  color: employer.brandColor,
+                  backgroundColor: `${brandColor}15`,
+                  color: brandColor,
                 }
               : undefined
           }
         >
 
           {employer.logo ? (
-            <Image
+            <SafeImage
               src={employer.logo}
               alt={`${employer.name} logo`}
               fill
               sizes="64px"
               className="object-contain p-2"
+              fallback={
+                <span className="text-xl font-bold">
+                  {employer.initials}
+                </span>
+              }
             />
           ) : (
             <span className="text-xl font-bold">

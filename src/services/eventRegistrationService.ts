@@ -1,4 +1,4 @@
-import { API_URL, apiRequest } from "@/lib/api";
+import { apiDownloadBlob, apiRequest } from "@/lib/api";
 
 import type {
   HealthcareEvent,
@@ -157,21 +157,10 @@ export const eventRegistrationService = {
   async downloadCertificate(
     certificateId: string
   ) {
-    const response = await fetch(
-      `${API_URL}/job-seeker/event-certificates/${encodeURIComponent(certificateId)}/download`,
-      {
-        credentials: "include",
-        cache: "no-store",
-      }
+    return apiDownloadBlob(
+      `/job-seeker/event-certificates/${encodeURIComponent(certificateId)}/download`,
+      "Unable to download certificate."
     );
-
-    if (!response.ok) {
-      throw new Error(
-        "Unable to download certificate."
-      );
-    }
-
-    return response.blob();
   },
 
   // Discover courses

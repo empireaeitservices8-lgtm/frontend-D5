@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   Search,
@@ -68,14 +69,21 @@ function JobCard({
 
       <div className="flex items-start gap-4">
 
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50">
+        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50">
 
           {job.employerLogo ? (
-            <img
+            <SafeImage
               src={job.employerLogo}
               alt={job.employerName}
-              className="h-full w-full object-contain"
-              loading="lazy"
+              fill
+              sizes="56px"
+              className="object-contain"
+              fallback={
+                <Building2
+                  size={26}
+                  className="text-emerald-700"
+                />
+              }
             />
           ) : (
             <Building2
@@ -160,11 +168,11 @@ function JobCard({
         </span>
 
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">
-          {jobTypeLabels[job.jobType]}
+          {jobTypeLabels[job.jobType] || job.jobType || "Full Time"}
         </span>
 
         <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">
-          {workModeLabels[job.workMode]}
+          {workModeLabels[job.workMode] || job.workMode || "On-site"}
         </span>
 
       </div>

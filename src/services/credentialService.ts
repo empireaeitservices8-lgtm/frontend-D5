@@ -1,5 +1,5 @@
 
-import { API_URL, apiRequest } from "@/lib/api";
+import { apiDownloadBlob, apiRequest } from "@/lib/api";
 
 import type {
   Credential,
@@ -168,22 +168,11 @@ export const credentialService = {
   async downloadCredential(
     credentialId: string
   ) {
-    const response = await fetch(
-      `${API_URL}/job-seeker/credentials/${encodeURIComponent(
+    return apiDownloadBlob(
+      `/job-seeker/credentials/${encodeURIComponent(
         credentialId
       )}/download`,
-      {
-        credentials: "include",
-        cache: "no-store",
-      }
+      "Unable to download credential."
     );
-
-    if (!response.ok) {
-      throw new Error(
-        "Unable to download credential."
-      );
-    }
-
-    return response.blob();
   },
 };

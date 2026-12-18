@@ -29,6 +29,7 @@ import ProfessionalSearchBar from "@/components/public/professionals/Professiona
 import ProfessionalFilters from "@/components/public/professionals/ProfessionalFilters";
 
 import { publicService } from "@/services/publicService";
+import PublicFetchBanner from "@/components/common/PublicFetchBanner";
 import type { Professional } from "@/types/professional";
 
 import {
@@ -47,15 +48,33 @@ export default function ProfessionalListing() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [professionals, setProfessionals] = useState<Professional[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
     publicService
       .listProfessionals({ limit: 50 })
-      .then((res) =>
-        setProfessionals(res.items as unknown as Professional[])
-      )
-      .catch(() => {});
-  }, []);
+      .then((res) => {
+        if (!active) return;
+        setProfessionals(res.items as unknown as Professional[]);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load healthcare professionals right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const specialties = useMemo(
     () =>
@@ -452,6 +471,16 @@ export default function ProfessionalListing() {
             {/* Professional Results */}
 
             <div className="min-w-0">
+              <PublicFetchBanner
+                loading={loading}
+                error={error}
+                loadingMessage="Loading healthcare professionals..."
+                onRetry={() => {
+                  setError("");
+                  setLoading(true);
+                  setReloadKey((k) => k + 1);
+                }}
+              />
 
               {/* Results Header */}
 

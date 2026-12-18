@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   ArrowLeft,
@@ -396,14 +397,22 @@ export default function JobDetailsPage() {
 
           {/* Employer Logo */}
 
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-emerald-50">
+          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-100 bg-emerald-50">
 
             {job.employerLogo ? (
 
-              <img
+              <SafeImage
                 src={job.employerLogo}
                 alt={job.employerName}
-                className="h-full w-full object-contain"
+                fill
+                sizes="80px"
+                className="object-contain"
+                fallback={
+                  <Building2
+                    size={36}
+                    className="text-emerald-700"
+                  />
+                }
               />
 
             ) : (
@@ -480,11 +489,11 @@ export default function JobDetailsPage() {
               </span>
 
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                {jobTypeLabels[job.jobType]}
+                {jobTypeLabels[job.jobType] || job.jobType || "Full Time"}
               </span>
 
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                {workModeLabels[job.workMode]}
+                {workModeLabels[job.workMode] || job.workMode || "On-site"}
               </span>
 
             </div>
@@ -844,13 +853,13 @@ export default function JobDetailsPage() {
               <InfoItem
                 icon={<BriefcaseBusiness size={19} />}
                 label="Employment Type"
-                value={jobTypeLabels[job.jobType]}
+                value={jobTypeLabels[job.jobType] || job.jobType || "Full Time"}
               />
 
               <InfoItem
                 icon={<Building2 size={19} />}
                 label="Work Mode"
-                value={workModeLabels[job.workMode]}
+                value={workModeLabels[job.workMode] || job.workMode || "On-site"}
               />
 
               <InfoItem

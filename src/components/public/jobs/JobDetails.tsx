@@ -41,12 +41,42 @@ const workModeLabels = {
 };
 
 function formatDate(value: string) {
+  const parsed = value ? new Date(value) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return "Recently posted";
+  }
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(value));
+  }).format(parsed);
+}
+
+function formatSalaryRange(min?: number | null, max?: number | null, currency?: string) {
+  const safeMin = typeof min === "number" && Number.isFinite(min) ? min : 0;
+  const safeMax = typeof max === "number" && Number.isFinite(max) ? max : 0;
+  if (safeMin <= 0 && safeMax <= 0) {
+    return "Competitive / Not disclosed";
+  }
+  let formatter: Intl.NumberFormat;
+  try {
+    formatter = new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: currency || "INR",
+      maximumFractionDigits: 0,
+    });
+  } catch {
+    formatter = new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    });
+  }
+  if (safeMin > 0 && safeMax > 0 && safeMax !== safeMin) {
+    return `${formatter.format(safeMin)} – ${formatter.format(safeMax)}`;
+  }
+  return formatter.format(safeMax || safeMin);
 }
 
 export default function JobDetails({
@@ -54,29 +84,18 @@ export default function JobDetails({
 }: JobDetailsProps) {
   const { details } = job;
 
-  const currencyFormatter = new Intl.NumberFormat(
-    "en-IN",
-    {
-      style: "currency",
-      currency: job.currency,
-      maximumFractionDigits: 0,
-    }
-  );
-
-  const salary = `${currencyFormatter.format(
-    job.salaryMin
-  )} – ${currencyFormatter.format(job.salaryMax)}`;
+  const salary = formatSalaryRange(job.salaryMin, job.salaryMax, job.currency);
 
   const overviewItems = [
     {
       icon: MapPin,
       label: "Location",
-      value: job.location,
+      value: job.location || "Location TBA",
     },
     {
       icon: BriefcaseBusiness,
       label: "Employment Type",
-      value: jobTypeLabels[job.jobType],
+      value: jobTypeLabels[job.jobType] || job.jobType || "Full Time",
     },
     {
       icon: Wallet,
@@ -86,17 +105,17 @@ export default function JobDetails({
     {
       icon: Clock3,
       label: "Experience",
-      value: job.experience,
+      value: job.experience || "Open",
     },
     {
       icon: Monitor,
       label: "Work Mode",
-      value: workModeLabels[job.workMode],
+      value: workModeLabels[job.workMode] || job.workMode || "On-site",
     },
     {
       icon: UsersRound,
       label: "Vacancies",
-      value: details.vacancies,
+      value: details?.vacancies ?? 1,
     },
   ];
 

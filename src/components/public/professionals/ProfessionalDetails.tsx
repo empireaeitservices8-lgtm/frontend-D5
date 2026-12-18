@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 
 import {
   ArrowLeft,
@@ -60,7 +60,11 @@ export default function ProfessionalDetails({
   const { details } = professional;
 
   const availability =
-    availabilityStyles[professional.availability];
+    availabilityStyles[professional.availability] ||
+    availabilityStyles.OPEN_TO_WORK;
+  const avatarColor =
+    professional.avatarColor || "bg-emerald-100 text-emerald-700";
+  const isHexAvatar = avatarColor.startsWith("#");
 
   const overviewItems = [
     {
@@ -161,28 +165,30 @@ export default function ProfessionalDetails({
 
             <div
               className={`relative -mt-14 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white shadow-md sm:h-32 sm:w-32 ${
-                professional.avatarColor.startsWith("#")
-                  ? ""
-                  : professional.avatarColor
+                isHexAvatar ? "" : avatarColor
               }`}
               style={
-                professional.avatarColor.startsWith("#")
+                isHexAvatar
                   ? {
-                      backgroundColor:
-                        `${professional.avatarColor}25`,
-                      color: professional.avatarColor,
+                      backgroundColor: `${avatarColor}25`,
+                      color: avatarColor,
                     }
                   : undefined
               }
             >
 
               {professional.profileImage ? (
-                <Image
+                <SafeImage
                   src={professional.profileImage}
                   alt={professional.fullName}
                   fill
                   sizes="128px"
                   className="object-cover"
+                  fallback={
+                    <span className="text-4xl font-extrabold">
+                      {professional.initials}
+                    </span>
+                  }
                 />
               ) : (
                 <span className="text-4xl font-extrabold">

@@ -20,6 +20,7 @@ import {
 import EventCard from "@/components/public/events/EventCard";
 
 import { publicService } from "@/services/publicService";
+import PublicFetchBanner from "@/components/common/PublicFetchBanner";
 import type { HealthcareEvent } from "@/types/event";
 
 const categories = [
@@ -64,17 +65,37 @@ const PAGE_SIZE = 8;
 
 export default function EventsListing() {
   const [events, setEvents] = useState<HealthcareEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [filters, setFilters] = useState(defaultFilters);
   const [sort, setSort] = useState("UPCOMING");
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
+    let active = true;
     publicService
       .listEvents({ limit: 50 })
-      .then((res) => setEvents(res.items as unknown as HealthcareEvent[]))
-      .catch(() => {});
-  }, []);
+      .then((res) => {
+        if (!active) return;
+        setEvents(res.items as unknown as HealthcareEvent[]);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load events right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   function updateFilter<
     K extends keyof typeof defaultFilters
@@ -336,6 +357,16 @@ export default function EventsListing() {
         id="event-results"
         className="mx-auto max-w-7xl scroll-mt-24 px-5 py-10 sm:px-8"
       >
+        <PublicFetchBanner
+          loading={loading}
+          error={error}
+          loadingMessage="Loading events and courses..."
+          onRetry={() => {
+            setError("");
+            setLoading(true);
+            setReloadKey((k) => k + 1);
+          }}
+        />
 
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
 

@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import SafeImage from "@/components/common/SafeImage";
 import Link from "next/link";
 
 import {
@@ -18,6 +18,7 @@ import {
 
 import NewsCard from "@/components/public/news/NewsCard";
 import { publicService } from "@/services/publicService";
+import PublicFetchBanner from "@/components/common/PublicFetchBanner";
 import type { NewsArticle } from "@/types/news";
 
 const categories = [
@@ -35,27 +36,51 @@ const fallbackImage =
 const PAGE_SIZE = 9;
 
 function formatDate(date: string) {
+  const parsed = date ? new Date(date) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return "Recently published";
+  }
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(date));
+  }).format(parsed);
 }
 
 export default function NewsListing() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
   const [sort, setSort] = useState("LATEST");
   const [page, setPage] = useState(1);
 
   useEffect(() => {
+    let active = true;
     publicService
       .listNews({ limit: 50 })
-      .then((res) => setArticles(res.items as unknown as NewsArticle[]))
-      .catch(() => {});
-  }, []);
+      .then((res) => {
+        if (!active) return;
+        setArticles(res.items as unknown as NewsArticle[]);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load news articles right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const featuredArticle = useMemo(() => {
     return [...articles]
@@ -187,11 +212,12 @@ export default function NewsListing() {
             <div className="grid overflow-hidden rounded-3xl bg-brand-primary lg:grid-cols-2">
 
               <div className="relative min-h-[280px] lg:min-h-[390px]">
-                <Image
+                <SafeImage
                   src={
                     featuredArticle.coverImage ||
                     fallbackImage
                   }
+                  fallbackSrc={fallbackImage}
                   alt={featuredArticle.title}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -242,6 +268,16 @@ export default function NewsListing() {
       {/* News Listing */}
 
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
+        <PublicFetchBanner
+          loading={loading}
+          error={error}
+          loadingMessage="Loading healthcare news..."
+          onRetry={() => {
+            setError("");
+            setLoading(true);
+            setReloadKey((k) => k + 1);
+          }}
+        />
 
         {/* Categories */}
 
