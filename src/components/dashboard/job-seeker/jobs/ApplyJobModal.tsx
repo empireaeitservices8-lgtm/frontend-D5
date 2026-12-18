@@ -18,11 +18,15 @@ import {
   AlertCircle,
   CheckCircle2,
   UploadCloud,
+  ShieldCheck,
 } from "lucide-react";
 
+import Link from "next/link";
 import type { ApplyJobPayload } from "@/types/jobApplication";
 import { resumeService } from "@/services/resumeService";
+import { credentialService } from "@/services/credentialService";
 import { formatFileSize, type Resume } from "@/types/resume";
+import { credentialTypes, type Credential } from "@/types/credential";
 
 interface ApplyModalJob {
   id: string;
@@ -30,6 +34,7 @@ interface ApplyModalJob {
   employerName: string;
   location: string;
   jobType: string;
+  requiredCertifications?: string[];
 }
 
 interface ApplyJobModalProps {
@@ -53,6 +58,12 @@ export default function ApplyJobModal({
   const [uploadingInline, setUploadingInline] = useState(false);
   const [inlineResumeFile, setInlineResumeFile] = useState<File | null>(null);
   const [inlineResumeName, setInlineResumeName] = useState("");
+  const [credentials, setCredentials] = useState<Credential[]>([]);
+  const [loadingCredentials, setLoadingCredentials] = useState(true);
+  const [selectedCredentialIds, setSelectedCredentialIds] = useState<string[]>(
+    []
+  );
+  const [nowTs] = useState(() => Date.now());
   const [coverLetter, setCoverLetter] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -62,16 +73,35 @@ export default function ApplyJobModal({
     let active = true;
     (async () => {
       try {
-        const res = await resumeService.getResumes();
+        const [res, credRes] = await Promise.all([
+          resumeService.getResumes(),
+          credentialService.getCredentials({ limit: 50 }).catch(() => null),
+        ]);
         if (!active) return;
         setResumes(res.data);
         setResumesLoadFailed(false);
         const def = res.data.find((r) => r.isDefault) ?? res.data[0];
         if (def) setSelectedResumeId(def.id);
+        if (credRes?.data?.credentials) {
+          setCredentials(credRes.data.credentials);
+          const verifiedIds = credRes.data.credentials
+            .filter(
+              (c) =>
+                c.status === "VERIFIED" &&
+                (!c.expiryDate || new Date(c.expiryDate).getTime() >= Date.now())
+            )
+            .map((c) => c.id);
+          if (verifiedIds.length > 0) {
+            setSelectedCredentialIds([verifiedIds[0]]);
+          }
+        }
       } catch {
         if (active) setResumesLoadFailed(true);
       } finally {
-        if (active) setLoadingResumes(false);
+        if (active) {
+          setLoadingResumes(false);
+          setLoadingCredentials(false);
+        }
       }
     })();
     return () => {
@@ -116,6 +146,21 @@ export default function ApplyJobModal({
   }
 
   const selectedResume = resumes.find((r) => r.id === selectedResumeId);
+  const requiresVerifiedCredential =
+    Array.isArray(job.requiredCertifications) &&
+    job.requiredCertifications.length > 0;
+
+  function isCredentialExpired(cred: Credential) {
+    return Boolean(
+      cred.expiryDate && new Date(cred.expiryDate).getTime() < nowTs
+    );
+  }
+
+  function toggleCredentialSelection(id: string) {
+    setSelectedCredentialIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -144,6 +189,18 @@ export default function ApplyJobModal({
       return;
     }
 
+    if (requiresVerifiedCredential) {
+      const selectedDocs = credentials.filter((c) =>
+        selectedCredentialIds.includes(c.id)
+      );
+      if (!selectedDocs.some((c) => c.status === "VERIFIED" && !isCredentialExpired(c))) {
+        setError(
+          "This job requires at least one verified, active professional licence or credential."
+        );
+        return;
+      }
+    }
+
     if (!confirmed) {
       setError("Please confirm before submitting your application.");
       return;
@@ -162,6 +219,7 @@ export default function ApplyJobModal({
         jobId: job.id,
         coverLetter: coverLetter.trim(),
         resumeId: selectedResumeId,
+        credentialIds: selectedCredentialIds,
       });
       onClose();
     } catch (err) {
@@ -367,6 +425,107 @@ export default function ApplyJobModal({
                 )}
               </div>
             </div>
+          </section>
+
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={20} className="text-brand-secondary" />
+                <h3 className="font-semibold text-brand-dark">
+                  Professional Licences & Credentials{" "}
+                  {requiresVerifiedCredential ? (
+                    <span className="text-xs font-semibold text-red-600">
+                      (Required)
+                    </span>
+                  ) : (
+                    <span className="text-xs font-normal text-slate-400">
+                      (Optional)
+                    </span>
+                  )}
+                </h3>
+              </div>
+              <Link
+                href="/job-seeker/verification"
+                className="text-xs font-semibold text-brand-primary hover:underline"
+              >
+                Manage Credentials
+              </Link>
+            </div>
+
+            {requiresVerifiedCredential && (
+              <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                Required certifications for this role:{" "}
+                <strong>{job.requiredCertifications?.join(", ")}</strong>. Attach at
+                least one verified, active credential.
+              </p>
+            )}
+
+            {loadingCredentials ? (
+              <p className="mt-3 text-xs text-slate-500">
+                Loading your credentials...
+              </p>
+            ) : credentials.length === 0 ? (
+              <p className="mt-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
+                No uploaded credentials found.{" "}
+                <Link
+                  href="/job-seeker/verification"
+                  className="font-semibold text-brand-primary underline"
+                >
+                  Upload your registration or licence
+                </Link>{" "}
+                to strengthen your application.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {credentials.map((cred) => {
+                  const expired = isCredentialExpired(cred);
+                  const ineligible = cred.status === "REJECTED" || expired;
+                  const checked = selectedCredentialIds.includes(cred.id);
+                  return (
+                    <label
+                      key={cred.id}
+                      className={`flex items-start gap-3 rounded-xl border p-3 text-xs transition ${
+                        ineligible
+                          ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-60"
+                          : checked
+                            ? "cursor-pointer border-emerald-300 bg-emerald-50/40"
+                            : "cursor-pointer border-slate-200 bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={submitting || ineligible}
+                        checked={checked}
+                        onChange={() => toggleCredentialSelection(cred.id)}
+                        className="mt-0.5 h-4 w-4 accent-emerald-700"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-brand-dark">
+                            {cred.title}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              cred.status === "VERIFIED" && !expired
+                                ? "bg-emerald-100 text-emerald-800"
+                                : cred.status === "REJECTED" || expired
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {expired ? "EXPIRED" : cred.status.replaceAll("_", " ")}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-slate-500">
+                          {credentialTypes[cred.type] || cred.type} ·{" "}
+                          {cred.issuingAuthority} · Reg #{cred.registrationNumber}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           <section>

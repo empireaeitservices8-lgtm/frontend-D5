@@ -427,6 +427,18 @@ export const employerService = {
       resumeName?: string;
       resumeFileName?: string;
       resumeDownloadUrl?: string;
+      submittedCredentials?: Array<{
+        id: string;
+        credentialId?: string;
+        type: string;
+        title: string;
+        issuingAuthority: string;
+        registrationNumber: string;
+        fileName: string;
+        fileSize: number;
+        verificationStatus: string;
+        downloadUrl: string;
+      }>;
       appliedAt: string;
       candidate: {
         id: string;
@@ -462,6 +474,8 @@ export const employerService = {
           type: string;
           title: string;
           issuingAuthority: string;
+          registrationNumber?: string;
+          downloadUrl?: string;
         }>;
       };
       statusHistory: Array<{
@@ -509,6 +523,21 @@ export const employerService = {
         preview ? "?preview=true" : ""
       }`,
       "Unable to download candidate resume"
+    );
+  },
+
+  async downloadApplicationCredential(
+    applicationId: string,
+    docId: string,
+    preview = false
+  ) {
+    return apiDownloadBlob(
+      `/employer/applications/${encodeURIComponent(
+        applicationId
+      )}/credentials/${encodeURIComponent(docId)}/download${
+        preview ? "?preview=true" : ""
+      }`,
+      "Unable to download candidate credential"
     );
   },
 
@@ -569,15 +598,22 @@ export const employerService = {
     );
   },
 
-  // Talent, Saved Candidates & Invitations
+  // Talent, Saved Candidates, Saved Searches & Invitations
   async searchTalent(
     params: {
       search?: string;
       specialty?: string;
       location?: string;
+      qualification?: string;
+      skill?: string;
+      availability?: string;
+      minExperience?: number;
+      minRating?: number;
       verifiedOnly?: boolean;
       openToWorkOnly?: boolean;
+      sort?: string;
       page?: number;
+      limit?: number;
     } = {}
   ) {
     const query = new URLSearchParams();
@@ -603,14 +639,139 @@ export const employerService = {
         availability: string;
         openToWork: boolean;
         isVerified: boolean;
+        hasPublicPortfolio?: boolean;
         skills: string[];
         summary: string;
         isSaved: boolean;
       }>;
       total: number;
       page: number;
+      limit: number;
       totalPages: number;
+      ratingFilterSupported?: boolean;
+      ratingFilterNote?: string;
     }>(`/employer/talent${qs ? `?${qs}` : ""}`);
+    return res.data;
+  },
+
+  async getTalentProfile(jobSeekerId: string) {
+    const res = await apiRequest<{
+      id: string;
+      userId: string;
+      fullName: string;
+      email?: string;
+      phone?: string;
+      profileImage: string;
+      designation: string;
+      specialty: string;
+      qualification: string;
+      experienceYears: number;
+      location: string;
+      preferredLocation: string;
+      preferredJobType: string;
+      availability: string;
+      openToWork: boolean;
+      willingToRelocate: boolean;
+      isVerified: boolean;
+      hasPublicPortfolio: boolean;
+      isSaved: boolean;
+      summary: string;
+      skills: string[];
+      languages: string[];
+      education: Array<{
+        id: string;
+        degree: string;
+        institution: string;
+        graduationYear: number;
+      }>;
+      workExperience: Array<{
+        id: string;
+        designation: string;
+        organization: string;
+        startDate: string;
+        endDate?: string;
+        currentlyWorking: boolean;
+        responsibilities: string;
+      }>;
+      certifications: Array<{
+        id: string;
+        name: string;
+        issuingBody?: string;
+      }>;
+      verifiedCredentials: Array<{
+        id: string;
+        type: string;
+        title: string;
+        issuingAuthority: string;
+        registrationNumber: string;
+        verifiedAt?: string;
+      }>;
+    }>(`/employer/talent/${encodeURIComponent(jobSeekerId)}`);
+    return res.data;
+  },
+
+  async listSavedSearches() {
+    const res = await apiRequest<
+      Array<{
+        id: string;
+        name: string;
+        criteria: Record<string, unknown>;
+        createdAt: string;
+        updatedAt: string;
+      }>
+    >("/employer/talent/saved-searches");
+    return res.data;
+  },
+
+  async createSavedSearch(payload: {
+    name: string;
+    criteria: Record<string, unknown>;
+  }) {
+    const res = await apiRequest<{
+      id: string;
+      name: string;
+      criteria: Record<string, unknown>;
+      createdAt: string;
+      updatedAt: string;
+    }>("/employer/talent/saved-searches", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  async updateSavedSearch(
+    id: string,
+    payload: { name?: string; criteria?: Record<string, unknown> }
+  ) {
+    const res = await apiRequest<{
+      id: string;
+      name: string;
+      criteria: Record<string, unknown>;
+      createdAt: string;
+      updatedAt: string;
+    }>(`/employer/talent/saved-searches/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  async deleteSavedSearch(id: string) {
+    await apiRequest<null>(
+      `/employer/talent/saved-searches/${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+  },
+
+  async executeSavedSearch(id: string, params: { page?: number; limit?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.page) query.set("page", String(params.page));
+    if (params.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    const res = await apiRequest<
+      Awaited<ReturnType<typeof employerService.searchTalent>>
+    >(`/employer/talent/saved-searches/${encodeURIComponent(id)}/execute${qs ? `?${qs}` : ""}`);
     return res.data;
   },
 

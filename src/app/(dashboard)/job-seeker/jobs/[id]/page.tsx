@@ -255,6 +255,12 @@ export default function JobDetailsPage() {
         if (!active) return;
         setIsApplied(appliedIds.includes(jobId));
         setIsSaved(savedIds.includes(jobId));
+        if (
+          !appliedIds.includes(jobId) &&
+          new URLSearchParams(window.location.search).get("apply") === "1"
+        ) {
+          setApplyModalOpen(true);
+        }
       } catch {
         // Ignore non-fatal status check errors
       }
@@ -833,6 +839,9 @@ export default function JobDetailsPage() {
                   employerName: job.employerName,
                   location: job.location,
                   jobType: job.jobType,
+                  requiredCertifications: job.certificationDetails
+                    .filter((c) => c.isRequired)
+                    .map((c) => c.name),
                 }}
                 onClose={() => setApplyModalOpen(false)}
                 onSubmit={handleApplySubmit}

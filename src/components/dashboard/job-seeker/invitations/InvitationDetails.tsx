@@ -400,13 +400,34 @@ export default function InvitationDetails({
 
           </div>
 
-          <Link
-            href={`/jobs/${invitation.jobId}`}
-            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-secondary hover:underline"
-          >
-            View Full Job Description
-            <ArrowUpRight size={16} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href={`/job-seeker/jobs/${invitation.jobId}`}
+              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-secondary hover:underline"
+            >
+              View Full Job Description
+              <ArrowUpRight size={16} />
+            </Link>
+            {invitation.hasApplied ? (
+              <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                <CheckCircle2 size={14} />
+                Already Applied
+              </span>
+            ) : (
+              invitation.status !== "DECLINED" &&
+              invitation.status !== "EXPIRED" &&
+              invitation.status !== "CANCELLED" && (
+                <Link
+                  href={`/job-seeker/jobs/${invitation.jobId}?apply=1`}
+                  onClick={onClose}
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                >
+                  Apply Through Application Form
+                  <ArrowUpRight size={14} />
+                </Link>
+              )
+            )}
+          </div>
         </section>
 
         {/* Invitation Dates */}
@@ -568,11 +589,21 @@ export default function InvitationDetails({
 
             <p className="mt-2 text-sm leading-6 text-slate-600">
               {invitation.status === "ACCEPTED"
-                ? "You have expressed interest in this opportunity. Further recruitment steps will be arranged by the employer."
+                ? "You have accepted this invitation. Complete your formal application (resume, credentials & membership check) to enter the employer's applicant pipeline."
                 : invitation.status === "DECLINED"
                   ? "You have declined this invitation."
                   : "This invitation is no longer available for a response."}
             </p>
+            {invitation.status === "ACCEPTED" && !invitation.hasApplied && (
+              <Link
+                href={`/job-seeker/jobs/${invitation.jobId}?apply=1`}
+                onClick={onClose}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-secondary"
+              >
+                Proceed to Job Application
+                <ArrowUpRight size={15} />
+              </Link>
+            )}
 
           </section>
         )}

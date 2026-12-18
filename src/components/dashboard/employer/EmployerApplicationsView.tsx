@@ -195,6 +195,40 @@ export default function EmployerApplicationsView({
     }
   }
 
+  async function handleDownloadCredential(
+    appId: string,
+    docId: string,
+    fileName?: string,
+    preview = false
+  ) {
+    setError("");
+    try {
+      const blob = await employerService.downloadApplicationCredential(
+        appId,
+        docId,
+        preview
+      );
+      const url = URL.createObjectURL(blob);
+      if (preview) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName || "candidate-credential";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to download candidate credential."
+      );
+    }
+  }
+
   async function handleMessageCandidate() {
     if (!detail?.candidate?.userId || startingChat) return;
     setStartingChat(true);
@@ -574,24 +608,123 @@ export default function EmployerApplicationsView({
                 </div>
               )}
 
+              {/* Submitted Application Credentials */}
+              {detail.submittedCredentials &&
+                detail.submittedCredentials.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-brand-dark">
+                      Submitted Licences & Credentials
+                    </h3>
+                    <div className="mt-2 space-y-2">
+                      {detail.submittedCredentials.map((cred) => (
+                        <div
+                          key={cred.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold text-emerald-900">
+                              {cred.title}{" "}
+                              <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                {cred.verificationStatus.replace(/_/g, " ")}
+                              </span>
+                            </p>
+                            <p className="text-emerald-700">
+                              {cred.issuingAuthority} · Reg #{cred.registrationNumber}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDownloadCredential(
+                                  detail.id,
+                                  cred.id,
+                                  cred.fileName,
+                                  true
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <FileText size={13} />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDownloadCredential(
+                                  detail.id,
+                                  cred.id,
+                                  cred.fileName,
+                                  false
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-200"
+                            >
+                              <Download size={13} />
+                              Download
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
               {/* Verified Credentials */}
               {detail.candidate.verifiedCredentials.length > 0 && (
                 <div>
                   <h3 className="text-sm font-semibold text-brand-dark">
-                    Verified Credentials
+                    Verified Credentials on Profile
                   </h3>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {detail.candidate.verifiedCredentials.map((cred) => (
                       <div
                         key={cred.id}
-                        className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs"
+                        className="flex flex-col justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs"
                       >
-                        <p className="font-semibold text-emerald-800">
-                          {cred.title}
-                        </p>
-                        <p className="text-emerald-700">
-                          {cred.issuingAuthority}
-                        </p>
+                        <div>
+                          <p className="font-semibold text-emerald-800">
+                            {cred.title}
+                          </p>
+                          <p className="text-emerald-700">
+                            {cred.issuingAuthority}
+                            {cred.registrationNumber
+                              ? ` · #${cred.registrationNumber}`
+                              : ""}
+                          </p>
+                        </div>
+                        {cred.downloadUrl && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDownloadCredential(
+                                  detail.id,
+                                  cred.id,
+                                  `${cred.title}.pdf`,
+                                  true
+                                )
+                              }
+                              className="rounded border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                            >
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDownloadCredential(
+                                  detail.id,
+                                  cred.id,
+                                  `${cred.title}.pdf`,
+                                  false
+                                )
+                              }
+                              className="rounded bg-emerald-100 px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-200"
+                            >
+                              Download
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

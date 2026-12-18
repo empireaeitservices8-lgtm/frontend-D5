@@ -38,6 +38,7 @@ export interface JobInvitation {
   respondedAt?: string;
 
   isRead: boolean;
+  hasApplied?: boolean;
 }
 
 export interface InvitationResponsePayload {
