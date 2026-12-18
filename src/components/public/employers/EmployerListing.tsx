@@ -85,27 +85,44 @@ export default function EmployerListing() {
     [employers]
   );
 
-  const initialFilters: EmployerFilterValues = {
-    search: searchParams.get("search") ?? "",
-    location: searchParams.get("location") ?? "",
-    organizationType:
-      searchParams.get("organizationType") ?? "",
-    verifiedOnly:
-      searchParams.get("verifiedOnly") === "true",
-    hiringOnly:
-      searchParams.get("hiringOnly") === "true",
+  const searchKey = searchParams.toString();
+
+  const filters: EmployerFilterValues = useMemo(
+    () => ({
+      search: searchParams.get("search") ?? "",
+      location: searchParams.get("location") ?? "",
+      organizationType: searchParams.get("organizationType") ?? "",
+      verifiedOnly: searchParams.get("verifiedOnly") === "true",
+      hiringOnly: searchParams.get("hiringOnly") === "true",
+    }),
+    [searchParams]
+  );
+
+  const [draftOverride, setDraftOverride] = useState<{
+    key: string;
+    values: EmployerFilterValues;
+  } | null>(null);
+
+  const searchDraft: EmployerFilterValues =
+    draftOverride && draftOverride.key === searchKey
+      ? draftOverride.values
+      : filters;
+
+  const setSearchDraft = (next: EmployerFilterValues) => {
+    setDraftOverride({ key: searchKey, values: next });
   };
-
-  const [filters, setFilters] =
-    useState<EmployerFilterValues>(initialFilters);
-
-  const [searchDraft, setSearchDraft] =
-    useState<EmployerFilterValues>(initialFilters);
 
   const [sortBy, setSortBy] =
     useState<EmployerSortOption>("NAME_ASC");
 
-  const [page, setPage] = useState(1);
+  const [pageState, setPageState] = useState<{ key: string; value: number }>({
+    key: searchKey,
+    value: 1,
+  });
+  const page = pageState.key === searchKey ? pageState.value : 1;
+  const setPage = (nextPage: number) => {
+    setPageState({ key: searchKey, value: nextPage });
+  };
 
   const [showMobileFilters, setShowMobileFilters] =
     useState(false);
@@ -113,7 +130,7 @@ export default function EmployerListing() {
   // Update filters and URL
 
   function updateFilters(next: EmployerFilterValues) {
-    setFilters(next);
+    setDraftOverride(null);
     setPage(1);
 
     const params = new URLSearchParams();
@@ -125,11 +142,12 @@ export default function EmployerListing() {
     });
 
     const query = params.toString();
+    const targetUrl = query ? `/employers?${query}` : "/employers";
+    const currentUrl = searchKey ? `/employers?${searchKey}` : "/employers";
 
-    router.replace(
-      query ? `/employers?${query}` : "/employers",
-      { scroll: false }
-    );
+    if (targetUrl !== currentUrl) {
+      router.push(targetUrl, { scroll: false });
+    }
   }
 
   // Search

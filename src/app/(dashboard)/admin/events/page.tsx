@@ -4,6 +4,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { CalendarClock, Plus, CheckCircle2, AlertCircle } from "lucide-react";
 import { adminService } from "@/services/adminService";
 
+function getLocalDateTimeMin() {
+  const now = new Date();
+  const offsetMs = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
+}
+
 const inputClass =
   "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500";
 
@@ -14,6 +20,7 @@ export default function AdminEventsPage() {
   const [category, setCategory] = useState("CONFERENCE");
   const [mode, setMode] = useState("ONLINE");
   const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [location, setLocation] = useState("Online / Live Stream");
   const [meetingLink, setMeetingLink] = useState("");
   const [duration, setDuration] = useState("3 Hours");
@@ -43,6 +50,30 @@ export default function AdminEventsPage() {
     e.preventDefault();
     setError("");
     setMessage("");
+
+    const parsedStart = new Date(startDate);
+    if (!startDate || Number.isNaN(parsedStart.getTime())) {
+      setError("Please enter a valid event start date and time.");
+      return;
+    }
+    if (parsedStart.getTime() <= Date.now()) {
+      setError("Event start date and time must be in the future.");
+      return;
+    }
+    let endDateIso: string | null = null;
+    if (endDate) {
+      const parsedEnd = new Date(endDate);
+      if (Number.isNaN(parsedEnd.getTime())) {
+        setError("Please enter a valid event end date and time.");
+        return;
+      }
+      if (parsedEnd.getTime() <= parsedStart.getTime()) {
+        setError("Event end date and time must be later than the start time.");
+        return;
+      }
+      endDateIso = parsedEnd.toISOString();
+    }
+
     try {
       await adminService.createEvent({
         title: title.trim(),
@@ -50,7 +81,8 @@ export default function AdminEventsPage() {
         category,
         mode,
         status,
-        startDate: new Date(startDate).toISOString(),
+        startDate: parsedStart.toISOString(),
+        endDate: endDateIso,
         location: location.trim(),
         meetingLink: meetingLink.trim() || null,
         duration: duration.trim(),
@@ -61,6 +93,8 @@ export default function AdminEventsPage() {
         description: description.trim(),
       });
       setTitle("");
+      setStartDate("");
+      setEndDate("");
       setDescription("");
       await loadEvents();
       setMessage("Event created successfully.");
@@ -169,8 +203,21 @@ export default function AdminEventsPage() {
             <input
               required
               type="datetime-local"
+              min={getLocalDateTimeMin()}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-600">
+              End Date & Time (Optional)
+            </label>
+            <input
+              type="datetime-local"
+              min={startDate || getLocalDateTimeMin()}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
               className={inputClass}
             />
           </div>

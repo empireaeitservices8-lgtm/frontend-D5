@@ -165,16 +165,28 @@ export default function EmployerApplicationsView({
     }
   }
 
-  async function handleDownloadResume(appId: string, fileName?: string) {
+  async function handleDownloadResume(
+    appId: string,
+    fileName?: string,
+    preview = false
+  ) {
+    setError("");
     try {
-      const blob = await employerService.downloadApplicationResume(appId);
+      const blob = await employerService.downloadApplicationResume(
+        appId,
+        preview
+      );
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName || "candidate-resume.pdf";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      if (preview) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName || "candidate-resume.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
       setError(
@@ -530,19 +542,35 @@ export default function EmployerApplicationsView({
                     <FileText size={16} className="text-brand-secondary" />
                     <span>{detail.resumeName || detail.resumeFileName}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleDownloadResume(
-                        detail.id,
-                        detail.resumeFileName
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-                  >
-                    <Download size={14} />
-                    Download Resume
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleDownloadResume(
+                          detail.id,
+                          detail.resumeFileName,
+                          true
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <FileText size={14} />
+                      View Resume
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleDownloadResume(
+                          detail.id,
+                          detail.resumeFileName
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <Download size={14} />
+                      Download Resume
+                    </button>
+                  </div>
                 </div>
               )}
 

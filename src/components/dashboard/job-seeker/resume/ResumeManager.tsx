@@ -339,16 +339,6 @@ export default function ResumeManager() {
             with an updated resume.
           </p>
 
-          <button
-            type="button"
-            disabled={resumes.length >= MAX_RESUMES || uploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand-primary disabled:opacity-50"
-          >
-            <UploadCloud size={19} />
-            Upload Resume
-          </button>
-
         </div>
       </section>
 
@@ -663,6 +653,16 @@ export default function ResumeManager() {
               Upload your first resume to prepare for
               your next healthcare job application.
             </p>
+
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-secondary disabled:opacity-50"
+            >
+              <UploadCloud size={18} />
+              Upload First Resume
+            </button>
 
           </div>
         )}

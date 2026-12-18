@@ -65,7 +65,7 @@ export const applicationService = {
   async applyForJob(payload: {
     jobId: string;
     coverLetter?: string;
-    resumeId?: string;
+    resumeId: string;
   }) {
     const res = await apiRequest<JobSeekerApplicationItem>(
       "/job-seeker/applications",

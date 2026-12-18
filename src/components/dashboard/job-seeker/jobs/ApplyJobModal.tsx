@@ -17,6 +17,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  UploadCloud,
 } from "lucide-react";
 
 import type { ApplyJobPayload } from "@/types/jobApplication";
@@ -47,7 +48,11 @@ export default function ApplyJobModal({
 
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loadingResumes, setLoadingResumes] = useState(true);
+  const [resumesLoadFailed, setResumesLoadFailed] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState("");
+  const [uploadingInline, setUploadingInline] = useState(false);
+  const [inlineResumeFile, setInlineResumeFile] = useState<File | null>(null);
+  const [inlineResumeName, setInlineResumeName] = useState("");
   const [coverLetter, setCoverLetter] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -60,10 +65,11 @@ export default function ApplyJobModal({
         const res = await resumeService.getResumes();
         if (!active) return;
         setResumes(res.data);
+        setResumesLoadFailed(false);
         const def = res.data.find((r) => r.isDefault) ?? res.data[0];
         if (def) setSelectedResumeId(def.id);
       } catch {
-        // Allow applying even if resumes fail to load
+        if (active) setResumesLoadFailed(true);
       } finally {
         if (active) setLoadingResumes(false);
       }
@@ -72,6 +78,42 @@ export default function ApplyJobModal({
       active = false;
     };
   }, []);
+
+  async function handleInlineUpload() {
+    if (!inlineResumeFile || uploadingInline) return;
+    setError("");
+    if (
+      inlineResumeFile.type !== "application/pdf" ||
+      !inlineResumeFile.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setError("Please select a valid PDF file.");
+      return;
+    }
+    if (inlineResumeFile.size > 5 * 1024 * 1024) {
+      setError("Resume file size must not exceed 5 MB.");
+      return;
+    }
+    const cleanName =
+      inlineResumeName.trim() ||
+      inlineResumeFile.name.replace(/\.pdf$/i, "").slice(0, 100);
+    setUploadingInline(true);
+    try {
+      const uploadedRes = await resumeService.uploadResume(
+        inlineResumeFile,
+        cleanName
+      );
+      setResumes((prev) => [uploadedRes.data, ...prev]);
+      setSelectedResumeId(uploadedRes.data.id);
+      setInlineResumeFile(null);
+      setInlineResumeName("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to upload resume."
+      );
+    } finally {
+      setUploadingInline(false);
+    }
+  }
 
   const selectedResume = resumes.find((r) => r.id === selectedResumeId);
 
@@ -95,6 +137,13 @@ export default function ApplyJobModal({
 
     setError("");
 
+    if (!selectedResumeId) {
+      setError(
+        "Please select or upload a resume before submitting your application."
+      );
+      return;
+    }
+
     if (!confirmed) {
       setError("Please confirm before submitting your application.");
       return;
@@ -112,7 +161,7 @@ export default function ApplyJobModal({
       await onSubmit({
         jobId: job.id,
         coverLetter: coverLetter.trim(),
-        resumeId: selectedResumeId || undefined,
+        resumeId: selectedResumeId,
       });
       onClose();
     } catch (err) {
@@ -203,23 +252,27 @@ export default function ApplyJobModal({
               <p className="mt-3 text-xs text-slate-500">
                 Loading your uploaded resumes...
               </p>
+            ) : resumesLoadFailed ? (
+              <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                Unable to load your uploaded resumes. Please refresh or upload a PDF resume below.
+              </p>
             ) : resumes.length > 0 ? (
               <div className="mt-4 space-y-3">
                 <label
                   htmlFor="application-resume"
                   className="text-sm font-medium text-brand-dark"
                 >
-                  Select Resume (Optional)
+                  Select Resume *
                 </label>
 
                 <select
                   id="application-resume"
+                  required
                   value={selectedResumeId}
-                  disabled={submitting}
+                  disabled={submitting || uploadingInline}
                   onChange={(event) => setSelectedResumeId(event.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-700 outline-none focus:border-emerald-500 disabled:opacity-50"
                 >
-                  <option value="">Apply without a resume</option>
                   {resumes.map((resume) => (
                     <option key={resume.id} value={resume.id}>
                       {resume.name}
@@ -254,19 +307,66 @@ export default function ApplyJobModal({
                 )}
               </div>
             ) : (
-              <div className="mt-4 flex items-start gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5">
-                <FileText size={23} className="mt-0.5 shrink-0 text-slate-400" />
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-4">
+                <FileText size={22} className="mt-0.5 shrink-0 text-amber-600" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-600">
+                  <p className="text-sm font-semibold text-amber-900">
                     No resumes uploaded
                   </p>
-                  <p className="mt-2 text-xs leading-6 text-slate-500">
-                    Visit My Resume in your dashboard to upload your PDF CV, or
-                    continue without attaching a resume.
+                  <p className="mt-1 text-xs leading-5 text-amber-800">
+                    Please select or upload a resume before submitting your application.
                   </p>
                 </div>
               </div>
             )}
+
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-semibold text-brand-dark">
+                Upload a New PDF Resume (Max 5 MB)
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  disabled={submitting || uploadingInline}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setInlineResumeFile(f);
+                    if (f && !inlineResumeName) {
+                      setInlineResumeName(
+                        f.name.replace(/\.pdf$/i, "").slice(0, 100)
+                      );
+                    }
+                  }}
+                  className="text-xs text-slate-600 file:mr-3 file:rounded-lg file:border file:border-slate-200 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700"
+                />
+                {inlineResumeFile && (
+                  <>
+                    <input
+                      type="text"
+                      value={inlineResumeName}
+                      maxLength={100}
+                      placeholder="Resume title"
+                      onChange={(e) => setInlineResumeName(e.target.value)}
+                      className="min-w-[160px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingInline}
+                      onClick={() => void handleInlineUpload()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-secondary disabled:opacity-50"
+                    >
+                      {uploadingInline ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <UploadCloud size={13} />
+                      )}
+                      {uploadingInline ? "Uploading..." : "Upload & Select"}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </section>
 
           <section>

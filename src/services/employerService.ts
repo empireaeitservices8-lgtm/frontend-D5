@@ -49,13 +49,36 @@ export interface EmployerJobDto {
   currency: string;
   showSalary: boolean;
   vacancies: number;
-  status: "DRAFT" | "PUBLISHED" | "PAUSED" | "CLOSED" | "EXPIRED" | "ARCHIVED";
+  status:
+    | "DRAFT"
+    | "PENDING_APPROVAL"
+    | "REJECTED"
+    | "PUBLISHED"
+    | "PAUSED"
+    | "CLOSED"
+    | "EXPIRED"
+    | "ARCHIVED";
   isFeatured: boolean;
   isUrgent: boolean;
   applicationDeadline: string | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  approvalType?: "INITIAL" | "MATERIAL_EDIT" | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  actions?: {
+    canEdit?: boolean;
+    canSubmit?: boolean;
+    canWithdraw?: boolean;
+    canPublish?: boolean;
+    canPause?: boolean;
+    canReopen?: boolean;
+    canClose?: boolean;
+    canArchive?: boolean;
+    canDelete?: boolean;
+  };
   responsibilities: Array<{ id: string; description: string }>;
   qualifications: Array<{ id: string; qualification: string; isRequired: boolean }>;
   certifications: Array<{ id: string; name: string; isRequired: boolean }>;
@@ -226,9 +249,18 @@ export const employerService = {
 
   // Jobs
   async getJobStatistics() {
-    const res = await apiRequest<Record<string, number>>(
-      "/employer/jobs/statistics"
-    );
+    const res = await apiRequest<{
+      totalJobs: number;
+      draftJobs: number;
+      pendingApprovalJobs: number;
+      rejectedJobs: number;
+      publishedJobs: number;
+      pausedJobs: number;
+      closedJobs: number;
+      expiredJobs: number;
+      archivedJobs: number;
+      urgentJobs: number;
+    }>("/employer/jobs/statistics");
     return res.data;
   },
 
@@ -286,12 +318,53 @@ export const employerService = {
 
   async changeJobStatus(
     id: string,
-    action: "publish" | "pause" | "reopen" | "close" | "archive"
+    action:
+      | "submit"
+      | "withdraw"
+      | "publish"
+      | "pause"
+      | "reopen"
+      | "close"
+      | "archive"
   ) {
+    const method =
+      action === "submit" || action === "withdraw" ? "POST" : "PATCH";
     const res = await apiRequest<EmployerJobDto>(
       `/employer/jobs/${encodeURIComponent(id)}/${action}`,
-      { method: "PATCH" }
+      { method }
     );
+    return res.data;
+  },
+
+  async submitJob(id: string) {
+    const res = await apiRequest<EmployerJobDto>(
+      `/employer/jobs/${encodeURIComponent(id)}/submit`,
+      { method: "POST" }
+    );
+    return res.data;
+  },
+
+  async withdrawJobSubmission(id: string) {
+    const res = await apiRequest<EmployerJobDto>(
+      `/employer/jobs/${encodeURIComponent(id)}/withdraw`,
+      { method: "POST" }
+    );
+    return res.data;
+  },
+
+  async getJobModerationLogs(id: string) {
+    const res = await apiRequest<
+      Array<{
+        id: string;
+        jobId: string;
+        action: string;
+        previousStatus: string | null;
+        newStatus: string | null;
+        reason: string;
+        createdAt: string;
+        admin?: { fullName: string } | null;
+      }>
+    >(`/employer/jobs/${encodeURIComponent(id)}/moderation-logs`);
     return res.data;
   },
 
@@ -409,9 +482,11 @@ export const employerService = {
     return res.data;
   },
 
-  async downloadApplicationResume(id: string) {
+  async downloadApplicationResume(id: string, preview = false) {
     return apiDownloadBlob(
-      `/employer/applications/${encodeURIComponent(id)}/resume`,
+      `/employer/applications/${encodeURIComponent(id)}/resume${
+        preview ? "?preview=true" : ""
+      }`,
       "Unable to download candidate resume"
     );
   },

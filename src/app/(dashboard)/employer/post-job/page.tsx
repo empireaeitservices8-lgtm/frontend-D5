@@ -10,7 +10,7 @@ export default function EmployerPostJobPage() {
           Post a New Job
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Create a draft or publish an open healthcare position immediately.
+          Save a draft or submit a healthcare job for Admin approval.
         </p>
       </div>
       <EmployerJobForm />

@@ -173,7 +173,11 @@ export default function DashboardHeader({
                 className="fixed inset-0 z-10 cursor-default"
               />
 
-              <div className="absolute right-0 top-14 z-20 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+              <div
+                role="menu"
+                aria-label="Account menu"
+                className="absolute right-0 top-14 z-50 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+              >
                 <div className="border-b border-slate-100 p-4">
                   <p className="truncate text-sm font-semibold text-brand-dark">
                     {user.fullName}
@@ -186,34 +190,37 @@ export default function DashboardHeader({
 
                 <div className="space-y-1 p-2">
                   <Link
+                    role="menuitem"
                     href={`${dashboardPath}/profile`}
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
+                    className="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
                   >
-                    <UserRound size={17} />
-                    My Profile
+                    <UserRound size={17} className="shrink-0" />
+                    <span>My Profile</span>
                   </Link>
 
                   <Link
+                    role="menuitem"
                     href={`${dashboardPath}/settings`}
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
+                    className="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-emerald-50"
                   >
-                    <Settings size={17} />
-                    Settings
+                    <Settings size={17} className="shrink-0" />
+                    <span>Settings</span>
                   </Link>
 
                   <button
+                    role="menuitem"
                     type="button"
                     disabled={loggingOut}
                     onClick={() => {
                       setProfileOpen(false);
                       onLogout();
                     }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-60"
+                    className="flex w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-3 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-60"
                   >
-                    <LogOut size={17} />
-                    Sign Out
+                    <LogOut size={17} className="shrink-0" />
+                    <span>Sign Out</span>
                   </button>
                 </div>
               </div>

@@ -26,11 +26,21 @@ export interface ChatMessage {
   readAt?: string;
 }
 
+export type UserReportReason =
+  | "SPAM"
+  | "HARASSMENT"
+  | "INAPPROPRIATE_CONTENT"
+  | "SCAM_OR_FRAUD"
+  | "IMPERSONATION"
+  | "OTHER";
+
 export interface Conversation {
   id: string;
   participant: ConversationParticipant;
   messages: ChatMessage[];
   unreadCount: number;
+  isBlockedByMe?: boolean;
+  hasBlockedMe?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -27,7 +27,11 @@ import {
   type ShortlistedCandidateMessageOption,
 } from "@/services/messageService";
 import { ApiError } from "@/lib/api";
-import type { Conversation, MessageSummary } from "@/types/message";
+import type {
+  Conversation,
+  MessageSummary,
+  UserReportReason,
+} from "@/types/message";
 
 import ConversationList from "./ConversationList";
 import ChatWindow from "./ChatWindow";
@@ -141,6 +145,28 @@ export default function MessagesDashboard({
       scope
     );
     await loadConversations();
+  }
+
+  async function handleBlockToggle(currentlyBlocked: boolean) {
+    if (!activeConversation) return;
+    if (currentlyBlocked) {
+      await messageService.unblockParticipant(activeConversation.id, scope);
+    } else {
+      await messageService.blockParticipant(activeConversation.id, scope);
+    }
+    await loadConversations();
+  }
+
+  async function handleReport(payload: {
+    reason: UserReportReason;
+    description?: string;
+  }) {
+    if (!activeConversation) return;
+    await messageService.reportParticipant(
+      activeConversation.id,
+      payload,
+      scope
+    );
   }
 
   useEffect(() => {
@@ -509,6 +535,10 @@ export default function MessagesDashboard({
                   onSend={(content) => {
                     void handleSend(content);
                   }}
+                  onBlockToggle={
+                    preview ? undefined : handleBlockToggle
+                  }
+                  onReport={preview ? undefined : handleReport}
                 />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center bg-slate-50 px-6 text-center">

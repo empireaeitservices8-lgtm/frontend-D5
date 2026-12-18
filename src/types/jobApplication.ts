@@ -25,7 +25,7 @@ export interface JobApplication {
 export interface ApplyJobPayload {
   jobId: string;
   coverLetter: string;
-  resumeId?: string;
+  resumeId: string;
 }
 
 export interface SavedJob {

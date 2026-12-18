@@ -13,6 +13,8 @@ import {
   Loader2,
   MailCheck,
   Send,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { authService } from "@/services/authService";
@@ -32,6 +34,10 @@ export default function AccountSettingsView() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showDeactivatePassword, setShowDeactivatePassword] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
   const [prefs, setPrefs] = useState<NotificationPreference | null>(null);
@@ -222,31 +228,61 @@ export default function AccountSettingsView() {
           </div>
 
           <form onSubmit={handleChangePassword} className="mt-5 space-y-4">
-            <input
-              type="password"
-              required
-              placeholder="Current password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-            />
-            <input
-              type="password"
-              required
-              minLength={12}
-              placeholder="New password (minimum 12 characters)"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-            />
-            <input
-              type="password"
-              required
-              placeholder="Confirm new password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
-            />
+            <div className="relative">
+              <input
+                type={showCurrentPassword ? "text" : "password"}
+                required
+                placeholder="Current password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 py-3 pl-4 pr-11 text-sm outline-none focus:border-emerald-500"
+              />
+              <button
+                type="button"
+                aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
+                onClick={() => setShowCurrentPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type={showNewPassword ? "text" : "password"}
+                required
+                minLength={12}
+                placeholder="New password (minimum 12 characters)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 py-3 pl-4 pr-11 text-sm outline-none focus:border-emerald-500"
+              />
+              <button
+                type="button"
+                aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                required
+                placeholder="Confirm new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 py-3 pl-4 pr-11 text-sm outline-none focus:border-emerald-500"
+              />
+              <button
+                type="button"
+                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
 
             <button
               type="submit"
@@ -354,14 +390,24 @@ export default function AccountSettingsView() {
               all active sessions.
             </p>
             <div className="flex gap-2">
-              <input
-                type="password"
-                required
-                placeholder="Confirm password"
-                value={deactivatePassword}
-                onChange={(e) => setDeactivatePassword(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-red-400"
-              />
+              <div className="relative flex-1">
+                <input
+                  type={showDeactivatePassword ? "text" : "password"}
+                  required
+                  placeholder="Confirm password"
+                  value={deactivatePassword}
+                  onChange={(e) => setDeactivatePassword(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 pl-3 pr-10 text-sm outline-none focus:border-red-400"
+                />
+                <button
+                  type="button"
+                  aria-label={showDeactivatePassword ? "Hide deactivation password" : "Show deactivation password"}
+                  onClick={() => setShowDeactivatePassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  {showDeactivatePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               <button
                 type="submit"
                 disabled={deactivating}

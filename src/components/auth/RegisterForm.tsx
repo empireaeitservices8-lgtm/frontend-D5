@@ -31,6 +31,15 @@ import {
   type RegistrationRole,
   type RegisterPayload,
 } from "@/types/auth";
+import {
+  DESIGNATION_VALIDATION_MESSAGE,
+  NAME_VALIDATION_MESSAGE,
+  PHONE_VALIDATION_MESSAGE,
+  isValidDesignation,
+  isValidPersonalName,
+  isValidPhoneNumber,
+  normalizePersonalName,
+} from "@/utils/validation";
 
 interface RegisterFormProps {
   initialRole?: RegistrationRole;
@@ -125,13 +134,23 @@ export default function RegisterForm({
 
     setError("");
 
-    if (form.fullName.trim().length < 2) {
-      setError("Please enter your full name.");
+    if (!isValidPersonalName(form.fullName)) {
+      setError(NAME_VALIDATION_MESSAGE);
       return;
     }
 
     if (!form.email.trim()) {
       setError("Please enter your email address.");
+      return;
+    }
+
+    if (form.phone.trim() && !isValidPhoneNumber(form.phone)) {
+      setError(PHONE_VALIDATION_MESSAGE);
+      return;
+    }
+
+    if (form.designation.trim() && !isValidDesignation(form.designation)) {
+      setError(DESIGNATION_VALIDATION_MESSAGE);
       return;
     }
 
@@ -151,14 +170,6 @@ export default function RegisterForm({
 
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match.");
-      return;
-    }
-
-    if (
-      form.phone.trim() &&
-      !/^\+?[0-9\s-]{7,20}$/.test(form.phone.trim())
-    ) {
-      setError("Please enter a valid phone number.");
       return;
     }
 
@@ -185,9 +196,9 @@ export default function RegisterForm({
       setLoading(true);
 
       const payload: RegisterPayload = {
-        fullName: form.fullName.trim(),
+        fullName: normalizePersonalName(form.fullName),
         email: form.email.trim().toLowerCase(),
-        phone: form.phone.trim(),
+        phone: form.phone.trim().replace(/\s+/g, " "),
         password: form.password,
         role,
         acceptTerms: form.acceptTerms,

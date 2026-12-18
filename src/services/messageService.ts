@@ -7,6 +7,7 @@ import type {
   CreateConversationPayload,
   SendMessagePayload,
   MessageSummary,
+  UserReportReason,
 } from "@/types/message";
 
 interface ConversationQuery {
@@ -200,6 +201,45 @@ export const messageService = {
       `/${scope}/conversations/read-all`,
       {
         method: "PATCH",
+      }
+    );
+  },
+
+  blockParticipant(
+    conversationId: string,
+    scope: MessageScope = "job-seeker"
+  ) {
+    return apiRequest<Conversation>(
+      `/${scope}/conversations/${encodeURIComponent(conversationId)}/block`,
+      { method: "POST" }
+    );
+  },
+
+  unblockParticipant(
+    conversationId: string,
+    scope: MessageScope = "job-seeker"
+  ) {
+    return apiRequest<Conversation>(
+      `/${scope}/conversations/${encodeURIComponent(conversationId)}/block`,
+      { method: "DELETE" }
+    );
+  },
+
+  reportParticipant(
+    conversationId: string,
+    payload: { reason: UserReportReason; description?: string },
+    scope: MessageScope = "job-seeker"
+  ) {
+    return apiRequest<{
+      id: string;
+      reason: UserReportReason;
+      status: string;
+      createdAt: string;
+    }>(
+      `/${scope}/conversations/${encodeURIComponent(conversationId)}/report`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
       }
     );
   },

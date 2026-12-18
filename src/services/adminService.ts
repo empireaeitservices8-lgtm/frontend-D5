@@ -97,17 +97,66 @@ export const adminService = {
         id: string;
         title: string;
         specialty: string;
+        department: string | null;
+        description: string;
+        jobType: string;
+        workMode: string;
+        vacancies: number;
         city: string;
         state: string;
         status: string;
         isFeatured: boolean;
+        isUrgent: boolean;
+        submittedAt: string | null;
+        reviewedAt: string | null;
+        rejectionReason: string | null;
+        approvalType: "INITIAL" | "MATERIAL_EDIT" | null;
         applicationsCount: number;
         createdAt: string;
-        employer: { organizationName: string; verificationStatus: string };
+        employer: {
+          id: string;
+          organizationName: string;
+          verificationStatus: string;
+          city: string;
+          state: string;
+        };
       }>;
       total: number;
+      pendingApprovalCount: number;
       totalPages: number;
     }>(`/admin/jobs${qs ? `?${qs}` : ""}`);
+    return res.data;
+  },
+
+  async approveJob(id: string, reason?: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/jobs/${encodeURIComponent(id)}/approve`,
+      { method: "POST", body: JSON.stringify(reason ? { reason } : {}) }
+    );
+    return res.data;
+  },
+
+  async rejectJob(id: string, reason: string) {
+    const res = await apiRequest<unknown>(
+      `/admin/jobs/${encodeURIComponent(id)}/reject`,
+      { method: "POST", body: JSON.stringify({ reason }) }
+    );
+    return res.data;
+  },
+
+  async getJobModerationLogs(id: string) {
+    const res = await apiRequest<
+      Array<{
+        id: string;
+        jobId: string;
+        action: string;
+        previousStatus: string | null;
+        newStatus: string | null;
+        reason: string;
+        createdAt: string;
+        admin?: { fullName: string; email: string } | null;
+      }>
+    >(`/admin/jobs/${encodeURIComponent(id)}/moderation-logs`);
     return res.data;
   },
 
@@ -422,14 +471,28 @@ export const adminService = {
     return res.data;
   },
 
-  async listAuditLogs(params: { entityType?: string; page?: number } = {}) {
+  async listAuditLogs(
+    params: { entityType?: string; search?: string; page?: number } = {}
+  ) {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v) query.set(k, String(v));
     });
     const qs = query.toString();
     const res = await apiRequest<{
-      items: Array<Record<string, unknown>>;
+      items: Array<{
+        id: string;
+        action: string;
+        entityType: string;
+        entityId: string | null;
+        metadata: Record<string, unknown> | null;
+        createdAt: string;
+        actor: {
+          fullName: string;
+          email: string;
+          role: string;
+        } | null;
+      }>;
       total: number;
       totalPages: number;
     }>(`/admin/audit-logs${qs ? `?${qs}` : ""}`);

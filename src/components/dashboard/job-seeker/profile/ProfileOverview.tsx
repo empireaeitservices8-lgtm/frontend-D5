@@ -34,6 +34,15 @@ import type {
   JobSeekerProfile,
   UpdateProfilePayload,
 } from "@/types/profile";
+import {
+  DESIGNATION_VALIDATION_MESSAGE,
+  NAME_VALIDATION_MESSAGE,
+  PHONE_VALIDATION_MESSAGE,
+  isValidDesignation,
+  isValidPersonalName,
+  isValidPhoneNumber,
+  normalizePersonalName,
+} from "@/utils/validation";
 
 // ==========================================
 // SHARED STYLES
@@ -218,7 +227,9 @@ export default function ProfileOverview() {
   } = useJobSeekerProfile();
 
   const [skillInput, setSkillInput] = useState("");
+  const [validationError, setValidationError] = useState("");
 
+  const displayError = validationError || error;
   const busy = loading || saving || uploading;
 
   const completion = Math.min(
@@ -359,9 +370,40 @@ export default function ProfileOverview() {
   // ==========================================
 
   const handleSave = async () => {
+    setValidationError("");
+
+    if (!isValidPersonalName(profile.fullName)) {
+      setValidationError(NAME_VALIDATION_MESSAGE);
+      return;
+    }
+
+    if (profile.phone && profile.phone.trim() && !isValidPhoneNumber(profile.phone)) {
+      setValidationError(PHONE_VALIDATION_MESSAGE);
+      return;
+    }
+
+    if (
+      profile.designation &&
+      profile.designation.trim() &&
+      !isValidDesignation(profile.designation)
+    ) {
+      setValidationError(DESIGNATION_VALIDATION_MESSAGE);
+      return;
+    }
+
+    const invalidWorkDesignation = profile.workExperience.find(
+      (item) => !isValidDesignation(item.designation || "")
+    );
+    if (invalidWorkDesignation) {
+      setValidationError(
+        `Work experience designation "${invalidWorkDesignation.designation || "(empty)"}" is invalid. ${DESIGNATION_VALIDATION_MESSAGE}`
+      );
+      return;
+    }
+
     const payload: UpdateProfilePayload = {
-      fullName: profile.fullName,
-      phone: profile.phone,
+      fullName: normalizePersonalName(profile.fullName),
+      phone: profile.phone ? profile.phone.trim().replace(/\s+/g, " ") : "",
 
       city: profile.city,
       state: profile.state,
@@ -511,18 +553,21 @@ export default function ProfileOverview() {
 
       {/* ERROR MESSAGE */}
 
-      {error && (
+      {displayError && (
         <div
           role="alert"
           className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
           <AlertCircle className="h-5 w-5 shrink-0" />
 
-          <span className="flex-1">{error}</span>
+          <span className="flex-1">{displayError}</span>
 
           <button
             type="button"
-            onClick={clearMessages}
+            onClick={() => {
+              setValidationError("");
+              clearMessages();
+            }}
             aria-label="Dismiss error"
           >
             <X className="h-4 w-4" />

@@ -33,6 +33,7 @@ export default function EmployerTalentSearchPage() {
   const [location, setLocation] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [openToWorkOnly, setOpenToWorkOnly] = useState(false);
+  const [historyHydrated, setHistoryHydrated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [inviteTarget, setInviteTarget] = useState<TalentCandidate | null>(
     null
@@ -43,7 +44,42 @@ export default function EmployerTalentSearchPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      setSearch(sp.get("search") || "");
+      setSpecialty(sp.get("specialty") || "");
+      setLocation(sp.get("location") || "");
+      setVerifiedOnly(sp.get("verifiedOnly") === "true");
+      setOpenToWorkOnly(sp.get("openToWorkOnly") === "true");
+      setHistoryHydrated(true);
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
+
+  useEffect(() => {
+    if (!historyHydrated) return;
+    const id = window.setTimeout(() => {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("search", search.trim());
+      if (specialty.trim()) params.set("specialty", specialty.trim());
+      if (location.trim()) params.set("location", location.trim());
+      if (verifiedOnly) params.set("verifiedOnly", "true");
+      if (openToWorkOnly) params.set("openToWorkOnly", "true");
+      const qs = params.toString();
+      const targetUrl = qs ? `/employer/talent?${qs}` : "/employer/talent";
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (targetUrl !== currentUrl) {
+        window.history.pushState(null, "", targetUrl);
+      }
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [historyHydrated, search, specialty, location, verifiedOnly, openToWorkOnly]);
+
   const loadTalent = useCallback(async () => {
+    if (!historyHydrated) return;
     try {
       setLoading(true);
       const [res, jobsRes] = await Promise.all([
@@ -68,7 +104,7 @@ export default function EmployerTalentSearchPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, specialty, location, verifiedOnly, openToWorkOnly, inviteJobId]);
+  }, [historyHydrated, search, specialty, location, verifiedOnly, openToWorkOnly, inviteJobId]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void loadTalent(), 0);
@@ -207,6 +243,21 @@ export default function EmployerTalentSearchPage() {
             />
             Open to work
           </label>
+          {(search || specialty || location || verifiedOnly || openToWorkOnly) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setSpecialty("");
+                setLocation("");
+                setVerifiedOnly(false);
+                setOpenToWorkOnly(false);
+              }}
+              className="ml-auto font-semibold text-brand-secondary hover:underline"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       </div>
 

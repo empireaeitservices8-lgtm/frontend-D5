@@ -15,6 +15,12 @@ import {
   employerService,
   type EmployerProfileDto,
 } from "@/services/employerService";
+import {
+  DESIGNATION_VALIDATION_MESSAGE,
+  PHONE_VALIDATION_MESSAGE,
+  isValidDesignation,
+  isValidPhoneNumber,
+} from "@/utils/validation";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500";
@@ -90,19 +96,30 @@ export default function EmployerProfilePage() {
   async function handleSave(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
-    setSaving(true);
     setError("");
     setMessage("");
+
+    if (form.designation.trim() && !isValidDesignation(form.designation)) {
+      setError(DESIGNATION_VALIDATION_MESSAGE);
+      return;
+    }
+
+    if (form.contactPhone.trim() && !isValidPhoneNumber(form.contactPhone)) {
+      setError(PHONE_VALIDATION_MESSAGE);
+      return;
+    }
+
+    setSaving(true);
 
     try {
       const updated = await employerService.updateProfile({
         organizationName: form.organizationName.trim(),
         organizationType: form.organizationType.trim(),
-        designation: form.designation.trim(),
+        designation: form.designation.trim().replace(/\s+/g, " "),
         description: form.description.trim(),
         website: form.website.trim() || null,
         contactEmail: form.contactEmail.trim() || null,
-        contactPhone: form.contactPhone.trim(),
+        contactPhone: form.contactPhone.trim().replace(/\s+/g, " "),
         address: form.address.trim(),
         city: form.city.trim(),
         state: form.state.trim(),

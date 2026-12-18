@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BriefcaseBusiness,
@@ -9,11 +10,20 @@ import {
   Loader2,
   Plus,
   Trash2,
+  ShieldAlert,
+  BadgeCheck,
+  Send,
+  Clock,
 } from "lucide-react";
 import {
   employerService,
   type EmployerJobDto,
+  type EmployerProfileDto,
 } from "@/services/employerService";
+import {
+  billingService,
+  type PlanEntitlementsDto,
+} from "@/services/billingService";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-emerald-500";
@@ -111,6 +121,53 @@ export default function EmployerJobForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [profile, setProfile] = useState<EmployerProfileDto | null>(null);
+  const [entitlements, setEntitlements] = useState<PlanEntitlementsDto | null>(
+    null
+  );
+  const [loadingMeta, setLoadingMeta] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      employerService.getProfile().catch(() => null),
+      billingService.getMySubscription().catch(() => null),
+    ])
+      .then(([prof, sub]) => {
+        if (!active) return;
+        setProfile(prof);
+        setEntitlements(sub?.entitlements ?? null);
+      })
+      .finally(() => {
+        if (active) setLoadingMeta(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const verificationStatus = profile?.verificationStatus ?? "PENDING";
+  const isVerified = verificationStatus === "VERIFIED";
+  const hasActivePlan = Boolean(entitlements?.hasActivePlan);
+  const isReapprovalEdit = Boolean(
+    isEditing &&
+      initialJob &&
+      (initialJob.status === "PUBLISHED" ||
+        initialJob.approvalType === "MATERIAL_EDIT")
+  );
+  const hasJobQuota = Boolean(
+    entitlements &&
+      (entitlements.isUnlimitedJobPosts ||
+        (entitlements.jobPostsRemaining ?? 0) > 0)
+  );
+  const canSubmitForApproval =
+    isVerified && (isReapprovalEdit || (hasActivePlan && hasJobQuota));
+  const isLockedStatus = Boolean(
+    isEditing &&
+      initialJob &&
+      (initialJob.status === "PENDING_APPROVAL" ||
+        initialJob.status === "ARCHIVED")
+  );
 
   function addSkill() {
     const trimmed = skillInput.trim();
@@ -123,14 +180,33 @@ export default function EmployerJobForm({
     setSkillInput("");
   }
 
-  async function submitJob(publishAfterSave: boolean, event?: FormEvent) {
+  async function submitJob(submitForApproval: boolean, event?: FormEvent) {
     event?.preventDefault();
-    if (saving) return;
+    if (saving || isLockedStatus) return;
     setError("");
     setMessage("");
 
     if (description.trim().length < 20) {
       setError("Job description must be at least 20 characters.");
+      return;
+    }
+
+    if (submitForApproval && !loadingMeta && !isVerified) {
+      setError(
+        "Organization verification must be VERIFIED before submitting a job for Admin approval. You can save as a draft while verification is pending."
+      );
+      return;
+    }
+
+    if (
+      submitForApproval &&
+      !loadingMeta &&
+      !isReapprovalEdit &&
+      (!hasActivePlan || !hasJobQuota)
+    ) {
+      setError(
+        "An active Employer subscription with available job posting quota is required to submit a job for Admin approval."
+      );
       return;
     }
 
@@ -176,19 +252,31 @@ export default function EmployerJobForm({
         })),
       };
 
-      const saved = isEditing && initialJob
-        ? await employerService.updateJob(initialJob.id, payload)
-        : await employerService.createJob(payload);
+      const saved =
+        isEditing && initialJob
+          ? await employerService.updateJob(initialJob.id, payload)
+          : await employerService.createJob(payload);
 
-      if (publishAfterSave && saved.status !== "PUBLISHED") {
-        await employerService.changeJobStatus(saved.id, "publish");
+      if (
+        submitForApproval &&
+        (saved.status === "DRAFT" || saved.status === "REJECTED")
+      ) {
+        await employerService.submitJob(saved.id);
+        setMessage("Your job has been submitted for Admin approval.");
+      } else if (
+        isEditing &&
+        initialJob?.status === "PUBLISHED" &&
+        saved.status === "PENDING_APPROVAL"
+      ) {
+        setMessage(
+          "Changes saved. Material updates have been submitted for Admin approval."
+        );
+      } else {
+        setMessage(
+          isEditing ? "Job changes saved." : "Job saved as draft."
+        );
       }
 
-      setMessage(
-        publishAfterSave
-          ? "Job saved and published successfully."
-          : "Job saved successfully."
-      );
       router.push("/employer/jobs");
     } catch (err) {
       setError(
@@ -213,11 +301,106 @@ export default function EmployerJobForm({
             {isEditing ? "Edit Job Posting" : "Job Details & Requirements"}
           </h2>
           <p className="text-xs text-slate-500">
-            Fill in accurate role expectations, clinical specialty, and
-            compensation details.
+            Save a draft anytime or submit to the Admin review queue once verified.
           </p>
         </div>
       </div>
+
+      {!loadingMeta && (
+        <div className="grid gap-3 md:grid-cols-2">
+          <div
+            className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs ${
+              isVerified
+                ? "border-emerald-200 bg-emerald-50/60 text-emerald-800"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+            }`}
+          >
+            {isVerified ? (
+              <BadgeCheck size={17} className="mt-0.5 shrink-0 text-emerald-600" />
+            ) : (
+              <ShieldAlert size={17} className="mt-0.5 shrink-0 text-amber-600" />
+            )}
+            <div>
+              <p className="font-semibold">
+                Organization Verification: {verificationStatus}
+              </p>
+              <p className="mt-0.5 leading-relaxed">
+                {isVerified
+                  ? "Verified organization — eligible to submit jobs for Admin approval."
+                  : "You can save drafts now, but Admin approval submissions remain blocked until your organization is verified."}{" "}
+                {!isVerified && (
+                  <Link
+                    href="/employer/verification"
+                    className="font-semibold underline"
+                  >
+                    Go to Verification
+                  </Link>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div
+            className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs ${
+              isReapprovalEdit || (hasActivePlan && hasJobQuota)
+                ? "border-slate-200 bg-slate-50 text-slate-700"
+                : "border-amber-200 bg-amber-50 text-amber-900"
+            }`}
+          >
+            <Clock size={17} className="mt-0.5 shrink-0 text-slate-600" />
+            <div>
+              <p className="font-semibold">
+                {hasActivePlan
+                  ? `${entitlements?.planName} — ${
+                      entitlements?.isUnlimitedJobPosts
+                        ? "Unlimited job postings"
+                        : `${entitlements?.jobPostsRemaining ?? 0} of ${entitlements?.jobPostLimit ?? 0} job posts remaining`
+                    }`
+                  : "No active paid Employer plan"}
+              </p>
+              <p className="mt-0.5 leading-relaxed">
+                {isReapprovalEdit
+                  ? "Updating this published job will not consume additional job quota."
+                  : hasActivePlan && hasJobQuota
+                    ? "1 posting slot is reserved when submitted and finalized upon Admin approval."
+                    : "Activate or upgrade an Employer plan to submit jobs for Admin approval."}{" "}
+                {(!hasActivePlan || (!isReapprovalEdit && !hasJobQuota)) && (
+                  <Link
+                    href="/employer/membership"
+                    className="font-semibold underline"
+                  >
+                    Manage Membership
+                  </Link>
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {initialJob?.status === "REJECTED" && initialJob.rejectionReason && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p className="font-semibold">Previous Submission Rejected by Admin</p>
+          <p className="mt-1">{initialJob.rejectionReason}</p>
+          <p className="mt-1 text-xs text-red-700">
+            Update the highlighted details below and click Resubmit for Admin Approval.
+          </p>
+        </div>
+      )}
+
+      {initialJob?.status === "PUBLISHED" && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-xs text-sky-900">
+          Non-material updates (vacancies, application deadline, urgent flag, or salary visibility) apply immediately. Changing title, specialty, description, job type, work mode, or location triggers Admin re-approval without charging additional quota.
+        </div>
+      )}
+
+      {isLockedStatus && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          {initialJob?.status === "PENDING_APPROVAL"
+            ? "This job is currently awaiting Admin approval. Withdraw the submission from Manage Jobs if you need to edit it."
+            : "Archived jobs cannot be edited."}
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -602,23 +785,39 @@ export default function EmployerJobForm({
           Cancel
         </button>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
-        >
-          {isEditing ? "Save Changes" : "Save as Draft"}
-        </button>
+        {!isLockedStatus && (
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+          >
+            {!isEditing
+              ? "Save as Draft"
+              : initialJob?.status === "DRAFT"
+                ? "Save Draft"
+                : "Save Changes"}
+          </button>
+        )}
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void submitJob(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-secondary disabled:opacity-50"
-        >
-          {saving && <Loader2 size={16} className="animate-spin" />}
-          {isEditing ? "Save & Publish" : "Create & Publish"}
-        </button>
+        {(!isEditing ||
+          initialJob?.status === "DRAFT" ||
+          initialJob?.status === "REJECTED") && (
+          <button
+            type="button"
+            disabled={saving || (!loadingMeta && !canSubmitForApproval)}
+            onClick={() => void submitJob(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {saving ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Send size={16} />
+            )}
+            {initialJob?.status === "REJECTED"
+              ? "Resubmit for Admin Approval"
+              : "Submit for Admin Approval"}
+          </button>
+        )}
       </div>
     </form>
   );

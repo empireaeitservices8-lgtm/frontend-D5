@@ -394,20 +394,7 @@ export default function ProfessionalNetwork() {
             for collaboration and career growth.
           </p>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("DISCOVER");
-              clearFilters();
-            }}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand-primary"
-          >
-            <UserPlus size={19} />
-            Discover Professionals
-          </button>
-
         </div>
-
       </section>
 
       {/* Network Notice */}
@@ -680,16 +667,26 @@ export default function ProfessionalNetwork() {
               {emptyStates[activeTab].description}
             </p>
 
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("DISCOVER");
-                clearFilters();
-              }}
-              className="mt-6 rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white"
-            >
-              Discover Professionals
-            </button>
+            {activeTab === "DISCOVER" ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-6 rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white"
+              >
+                Clear Filters
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("DISCOVER");
+                  clearFilters();
+                }}
+                className="mt-6 rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white"
+              >
+                Explore Professionals
+              </button>
+            )}
 
           </div>
         )}
