@@ -20,6 +20,9 @@ import {
   GraduationCap,
   Bell,
   MessageSquare,
+  CreditCard,
+  CheckCircle2,
+  Clock3,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -89,9 +92,25 @@ export default function JobSeekerOverview() {
     {
       label: "Total Applications",
       value: loading ? "…" : overview?.stats.totalApplications ?? 0,
-      description: `${overview?.stats.underReviewApplications ?? 0} under review · ${overview?.stats.shortlistedApplications ?? 0} shortlisted`,
+      description: `${overview?.stats.underReviewApplications ?? 0} under review`,
       icon: ClipboardList,
       color: "emerald",
+      href: "/job-seeker/applications",
+    },
+    {
+      label: "Shortlisted Applications",
+      value: loading ? "…" : overview?.stats.shortlistedApplications ?? 0,
+      description: `${overview?.stats.pendingInvitationsCount ?? 0} job invitations`,
+      icon: Mail,
+      color: "purple",
+      href: "/job-seeker/applications",
+    },
+    {
+      label: "Interviews",
+      value: loading ? "…" : overview?.stats.upcomingInterviews ?? 0,
+      description: `${overview?.stats.totalInterviews ?? 0} total · ${overview?.stats.upcomingEventsCount ?? 0} events`,
+      icon: CalendarDays,
+      color: "amber",
       href: "/job-seeker/applications",
     },
     {
@@ -102,25 +121,24 @@ export default function JobSeekerOverview() {
       color: "blue",
       href: "/job-seeker/saved-jobs",
     },
-    {
-      label: "Upcoming Interviews",
-      value: loading ? "…" : overview?.stats.upcomingInterviews ?? 0,
-      description: `${overview?.stats.upcomingEventsCount ?? 0} upcoming registered events`,
-      icon: CalendarDays,
-      color: "amber",
-      href: "/job-seeker/applications",
-    },
-    {
-      label: "Job Invitations",
-      value: loading ? "…" : overview?.stats.pendingInvitationsCount ?? 0,
-      description: `${overview?.stats.unreadMessagesCount ?? 0} unread messages`,
-      icon: Mail,
-      color: "purple",
-      href: "/job-seeker/invitations",
-    },
   ];
 
   const completion = overview?.profileCompletion ?? 0;
+  const membership = overview?.membership;
+  const resumeStatus = overview?.resumeStatus;
+  const credentialSummary = overview?.credentialSummary;
+  const expiryLabel = membership?.endsAt
+    ? new Date(membership.endsAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "No active expiry";
+  const quotaLabel = !membership?.hasActivePlan
+    ? "No active plan"
+    : membership.isUnlimitedApplications
+      ? "Unlimited applications"
+      : `${membership.applicationsRemaining ?? 0} of ${membership.applicationLimit} remaining`;
 
   return (
     <div className="space-y-7">
@@ -311,6 +329,59 @@ export default function JobSeekerOverview() {
 
         {/* Right Sidebar */}
         <aside className="space-y-6">
+          {/* Membership & Application Quota */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-brand-secondary">
+                <CreditCard size={22} />
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  membership?.hasActivePlan
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+                }`}
+              >
+                {loading
+                  ? "Checking..."
+                  : membership?.hasActivePlan
+                    ? membership.planName || "Active Plan"
+                    : "No Active Plan"}
+              </span>
+            </div>
+
+            <h2 className="mt-4 text-lg font-semibold text-brand-dark">
+              Membership & Quota
+            </h2>
+
+            <dl className="mt-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500">Current Plan</dt>
+                <dd className="font-semibold text-brand-dark">
+                  {membership?.hasActivePlan
+                    ? membership.planName
+                    : "Free (No Active Plan)"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500">Plan Expiry</dt>
+                <dd className="font-medium text-slate-700">{expiryLabel}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500">Application Quota</dt>
+                <dd className="font-semibold text-emerald-700">{quotaLabel}</dd>
+              </div>
+            </dl>
+
+            <Link
+              href="/job-seeker/membership"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-brand-primary hover:bg-emerald-100"
+            >
+              {membership?.hasActivePlan ? "Manage Membership" : "View Plans & Subscribe"}
+              <ArrowRight size={15} />
+            </Link>
+          </section>
+
           {/* Profile Completion */}
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <div className="flex items-center justify-between">
@@ -348,7 +419,7 @@ export default function JobSeekerOverview() {
             </Link>
           </section>
 
-          {/* Credential Verification */}
+          {/* Resume & Credential Verification */}
           <section className="rounded-2xl border border-emerald-100 bg-emerald-50 p-6">
             <div className="flex items-center justify-between">
               <ShieldCheck size={30} className="text-brand-secondary" />
@@ -358,21 +429,58 @@ export default function JobSeekerOverview() {
             </div>
 
             <h2 className="mt-4 text-lg font-semibold text-brand-dark">
-              Credential Verification
+              Resume & Verification
             </h2>
 
-            <p className="mt-3 text-xs leading-7 text-slate-600">
-              Submit your professional qualifications and registration
-              documents for verification.
-            </p>
+            <div className="mt-3 space-y-2 text-xs text-slate-700">
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-2">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <FileText size={14} className="text-brand-secondary" />
+                  Resume Status
+                </span>
+                <span
+                  className={`font-semibold ${
+                    resumeStatus?.hasResume ? "text-emerald-700" : "text-amber-700"
+                  }`}
+                >
+                  {resumeStatus?.hasResume
+                    ? `${resumeStatus.uploadedCount} Uploaded`
+                    : "Not Uploaded"}
+                </span>
+              </div>
 
-            <Link
-              href="/job-seeker/verification"
-              className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brand-secondary hover:underline"
-            >
-              Manage Verification
-              <ArrowUpRight size={16} />
-            </Link>
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-2">
+                <span className="flex items-center gap-1.5 font-medium">
+                  {credentialSummary?.verificationStatus === "VERIFIED" ? (
+                    <CheckCircle2 size={14} className="text-emerald-600" />
+                  ) : (
+                    <Clock3 size={14} className="text-amber-600" />
+                  )}
+                  Credentials
+                </span>
+                <span className="font-semibold text-slate-800">
+                  {credentialSummary?.verifiedCount ?? 0} verified ·{" "}
+                  {credentialSummary?.pendingCount ?? 0} pending
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-4">
+              <Link
+                href="/job-seeker/resume"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-secondary hover:underline"
+              >
+                Manage Resume
+                <ArrowUpRight size={15} />
+              </Link>
+              <Link
+                href="/job-seeker/verification"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-secondary hover:underline"
+              >
+                Manage Verification
+                <ArrowUpRight size={15} />
+              </Link>
+            </div>
           </section>
 
           {/* Recent Notifications */}

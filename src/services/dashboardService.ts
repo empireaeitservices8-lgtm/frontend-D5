@@ -4,11 +4,32 @@ export interface JobSeekerOverviewData {
   firstName: string;
   profileCompletion: number;
   verificationStatus: string;
+  membership?: {
+    hasActivePlan: boolean;
+    planName: string | null;
+    planCode: string | null;
+    endsAt: string | null;
+    applicationLimit: number;
+    applicationsUsed: number;
+    applicationsRemaining: number | null;
+    isUnlimitedApplications: boolean;
+  };
+  resumeStatus?: {
+    uploadedCount: number;
+    hasResume: boolean;
+    hasDefaultResume: boolean;
+  };
+  credentialSummary?: {
+    verificationStatus: string;
+    verifiedCount: number;
+    pendingCount: number;
+  };
   stats: {
     totalApplications: number;
     underReviewApplications: number;
     shortlistedApplications: number;
     upcomingInterviews: number;
+    totalInterviews?: number;
     savedJobsCount: number;
     pendingInvitationsCount: number;
     unreadMessagesCount: number;

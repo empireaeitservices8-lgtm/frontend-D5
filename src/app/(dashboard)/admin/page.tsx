@@ -9,11 +9,11 @@ import {
   ClipboardList,
   ShieldAlert,
   CreditCard,
-  CalendarDays,
   IndianRupee,
   Loader2,
   AlertCircle,
   History,
+  BarChart3,
 } from "lucide-react";
 import { adminService } from "@/services/adminService";
 
@@ -55,54 +55,56 @@ export default function AdminOverviewPage() {
   }
 
   const s = data.stats;
+  const revenueChart = data.monthlyRevenueChart ?? [];
+  const maxRevenue = Math.max(1, ...revenueChart.map((m) => m.revenue));
 
   const cards = [
     {
-      label: "Job Seekers",
+      label: "Total Job Seekers",
       value: s.totalJobSeekers ?? 0,
-      sub: `${s.verifiedProfessionals ?? 0} verified`,
+      sub: `${s.verifiedProfessionals ?? 0} verified professionals`,
       icon: Users,
       href: "/admin/job-seekers",
       color: "bg-blue-50 text-blue-700",
     },
     {
-      label: "Employers",
+      label: "Total Employers",
       value: s.totalEmployers ?? 0,
-      sub: `${s.verifiedEmployers ?? 0} verified`,
+      sub: `${s.verifiedEmployers ?? 0} verified organizations`,
       icon: Building2,
       href: "/admin/employers",
       color: "bg-emerald-50 text-emerald-700",
     },
     {
-      label: "Published Jobs",
-      value: s.publishedJobs ?? 0,
-      sub: `${s.totalApplications ?? 0} total applications`,
-      icon: BriefcaseBusiness,
-      href: "/admin/jobs",
-      color: "bg-amber-50 text-amber-700",
+      label: "Active & Expiring Subscriptions",
+      value: s.activeSubscriptions ?? 0,
+      sub: `${s.expiringSubscriptions ?? 0} expiring in 7 days (excl. test)`,
+      icon: CreditCard,
+      href: "/admin/subscriptions",
+      color: "bg-purple-50 text-purple-700",
     },
     {
       label: "Pending Verifications",
       value:
         (s.pendingCredentials ?? 0) +
         (s.pendingEmployerVerifications ?? 0),
-      sub: `${s.pendingCredentials ?? 0} credentials · ${s.pendingEmployerVerifications ?? 0} orgs`,
+      sub: `${s.pendingCredentials ?? 0} professionals · ${s.pendingEmployerVerifications ?? 0} employers`,
       icon: ShieldAlert,
       href: "/admin/credential-verification",
       color: "bg-red-50 text-red-700",
     },
     {
-      label: "Active Subscriptions",
-      value: s.activeSubscriptions ?? 0,
-      sub: `${s.activeUsers ?? 0} active / ${s.suspendedUsers ?? 0} suspended`,
-      icon: CreditCard,
-      href: "/admin/subscriptions",
-      color: "bg-purple-50 text-purple-700",
+      label: "Pending Job Approvals",
+      value: s.pendingJobApprovals ?? 0,
+      sub: `${s.publishedJobs ?? 0} live published jobs`,
+      icon: BriefcaseBusiness,
+      href: "/admin/jobs",
+      color: "bg-amber-50 text-amber-700",
     },
     {
-      label: "Confirmed Revenue",
-      value: `INR ${(s.confirmedRevenue ?? 0).toLocaleString("en-IN")}`,
-      sub: `${s.upcomingEvents ?? 0} upcoming events`,
+      label: "Monthly Confirmed Revenue",
+      value: `INR ${(s.monthlyConfirmedRevenue ?? 0).toLocaleString("en-IN")}`,
+      sub: `Total excl. test: INR ${(s.confirmedRevenue ?? 0).toLocaleString("en-IN")}`,
       icon: IndianRupee,
       href: "/admin/payments",
       color: "bg-emerald-50 text-emerald-800",
@@ -149,28 +151,28 @@ export default function AdminOverviewPage() {
 
       <section className="grid gap-4 sm:grid-cols-3">
         <Link
+          href="/admin/employer-verification"
+          className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 hover:border-emerald-300"
+        >
+          <div>
+            <p className="text-xs text-slate-500">Employer Verifications Pending</p>
+            <p className="mt-1 text-xl font-semibold text-brand-dark">
+              {s.pendingEmployerVerifications ?? 0}
+            </p>
+          </div>
+          <Building2 size={20} className="text-brand-secondary" />
+        </Link>
+        <Link
           href="/admin/applications"
           className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 hover:border-emerald-300"
         >
           <div>
-            <p className="text-xs text-slate-500">Applications</p>
+            <p className="text-xs text-slate-500">Applications & Events</p>
             <p className="mt-1 text-xl font-semibold text-brand-dark">
-              {s.totalApplications ?? 0}
+              {s.totalApplications ?? 0} apps · {s.upcomingEvents ?? 0} events
             </p>
           </div>
           <ClipboardList size={20} className="text-brand-secondary" />
-        </Link>
-        <Link
-          href="/admin/events"
-          className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 hover:border-emerald-300"
-        >
-          <div>
-            <p className="text-xs text-slate-500">Upcoming Events</p>
-            <p className="mt-1 text-xl font-semibold text-brand-dark">
-              {s.upcomingEvents ?? 0}
-            </p>
-          </div>
-          <CalendarDays size={20} className="text-brand-secondary" />
         </Link>
         <Link
           href="/admin/audit-logs"
@@ -184,6 +186,52 @@ export default function AdminOverviewPage() {
           </div>
           <History size={20} className="text-brand-secondary" />
         </Link>
+      </section>
+
+      {/* Monthly Confirmed Revenue Chart (Excl. Test Payments) */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-brand-dark">
+              <BarChart3 size={19} className="text-brand-secondary" />
+              Monthly Confirmed Revenue (Last 6 Months)
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Verified paid transactions only (test payments excluded).
+            </p>
+          </div>
+          <Link
+            href="/admin/payments"
+            className="text-xs font-semibold text-brand-secondary hover:underline"
+          >
+            View Payments
+          </Link>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {revenueChart.map((m) => {
+            const pct = m.revenue > 0 ? Math.round((m.revenue / maxRevenue) * 100) : 0;
+            return (
+              <div
+                key={m.month}
+                className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+              >
+                <div className="flex h-24 items-end">
+                  <div
+                    className="w-full rounded-md bg-brand-primary transition-all"
+                    style={{ height: `${m.revenue > 0 ? Math.max(10, pct) : 4}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-sm font-semibold text-brand-dark">
+                  INR {m.revenue.toLocaleString("en-IN")}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {m.label} · {m.count} tx
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6">

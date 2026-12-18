@@ -90,20 +90,41 @@ export interface EmployerOverviewDto {
   organizationName: string;
   contactName: string;
   verificationStatus: string;
+  membership?: {
+    hasActivePlan: boolean;
+    planName: string | null;
+    planCode: string | null;
+    endsAt: string | null;
+    jobPostLimit: number;
+    jobPostsUsed: number;
+    jobPostsReserved: number;
+    jobPostsRemaining: number | null;
+    isUnlimitedJobPosts: boolean;
+  };
   stats: {
     totalJobs: number;
     publishedJobs: number;
+    pendingApprovalJobs?: number;
+    rejectedJobs?: number;
     draftJobs: number;
     pausedJobs: number;
     closedJobs: number;
     totalApplications: number;
+    applicationsLast7Days?: number;
     underReviewApplications: number;
     shortlistedCandidates: number;
     upcomingInterviews: number;
+    totalInterviews?: number;
     selectedCandidates: number;
     unreadMessages: number;
     unreadNotifications: number;
   };
+  weeklyApplications?: Array<{
+    label: string;
+    startDate: string;
+    endDate: string;
+    count: number;
+  }>;
   jobStatusDistribution: Record<string, number>;
   applicationStatusDistribution: Record<string, number>;
   recentApplications: Array<{

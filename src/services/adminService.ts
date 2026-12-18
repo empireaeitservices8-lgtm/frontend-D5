@@ -4,6 +4,12 @@ export const adminService = {
   async getOverview() {
     const res = await apiRequest<{
       stats: Record<string, number>;
+      monthlyRevenueChart?: Array<{
+        month: string;
+        label: string;
+        revenue: number;
+        count: number;
+      }>;
       recentActivity: Array<{
         id: string;
         action: string;

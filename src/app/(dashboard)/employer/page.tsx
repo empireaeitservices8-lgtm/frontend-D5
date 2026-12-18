@@ -15,6 +15,8 @@ import {
   ArrowRight,
   UserCheck,
   Loader2,
+  CreditCard,
+  BarChart3,
 } from "lucide-react";
 import {
   employerService,
@@ -84,32 +86,46 @@ export default function EmployerOverviewPage() {
     );
   }
 
+  const membership = data.membership;
+  const expiryText = membership?.endsAt
+    ? new Date(membership.endsAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "No active expiry";
+  const jobQuotaText = !membership?.hasActivePlan
+    ? "No active plan"
+    : membership.isUnlimitedJobPosts
+      ? "Unlimited postings"
+      : `${membership.jobPostsRemaining ?? 0} of ${membership.jobPostLimit} remaining (${membership.jobPostsReserved} pending)`;
+
   const statCards = [
     {
-      label: "Total Jobs",
-      value: data.stats.totalJobs,
-      sub: `${data.stats.publishedJobs} published · ${data.stats.draftJobs} drafts`,
+      label: "Active Jobs",
+      value: data.stats.publishedJobs,
+      sub: `${data.stats.pendingApprovalJobs ?? 0} pending approval · ${data.stats.rejectedJobs ?? 0} rejected`,
       icon: BriefcaseBusiness,
       color: "bg-emerald-50 text-emerald-700",
     },
     {
-      label: "Total Applications",
+      label: "Total Applicants",
       value: data.stats.totalApplications,
-      sub: `${data.stats.underReviewApplications} under review`,
+      sub: `${data.stats.applicationsLast7Days ?? 0} in last 7 days · ${data.stats.underReviewApplications} under review`,
       icon: ClipboardList,
       color: "bg-blue-50 text-blue-700",
     },
     {
-      label: "Shortlisted Candidates",
+      label: "Shortlisted & Hired",
       value: data.stats.shortlistedCandidates,
-      sub: `${data.stats.selectedCandidates} selected`,
+      sub: `${data.stats.selectedCandidates} hired / selected`,
       icon: UserCheck,
       color: "bg-amber-50 text-amber-700",
     },
     {
       label: "Upcoming Interviews",
       value: data.stats.upcomingInterviews,
-      sub: `${data.stats.unreadMessages} unread messages`,
+      sub: `${data.stats.totalInterviews ?? 0} total · ${data.stats.unreadMessages} unread msgs`,
       icon: CalendarClock,
       color: "bg-purple-50 text-purple-700",
     },
@@ -185,17 +201,31 @@ export default function EmployerOverviewPage() {
 
       {/* Secondary Metrics */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">Published / Paused / Closed</p>
-          <p className="mt-1 text-lg font-semibold text-brand-dark">
-            {data.stats.publishedJobs} / {data.stats.pausedJobs} /{" "}
-            {data.stats.closedJobs}
+        <Link
+          href="/employer/membership"
+          className="rounded-xl border border-slate-200 bg-white p-4 hover:border-emerald-300"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">Membership & Expiry</p>
+            <CreditCard size={16} className="text-brand-secondary" />
+          </div>
+          <p className="mt-1 text-base font-semibold text-brand-dark">
+            {membership?.hasActivePlan
+              ? membership.planName || "Active Plan"
+              : "No Active Plan"}
           </p>
-        </div>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Expiry: {expiryText}
+          </p>
+        </Link>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">Selected Candidates</p>
-          <p className="mt-1 text-lg font-semibold text-emerald-700">
-            {data.stats.selectedCandidates}
+          <p className="text-xs text-slate-500">Remaining Job Quota</p>
+          <p className="mt-1 text-base font-semibold text-emerald-700">
+            {jobQuotaText}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Pending Approval: {data.stats.pendingApprovalJobs ?? 0} · Rejected:{" "}
+            {data.stats.rejectedJobs ?? 0}
           </p>
         </div>
         <Link
@@ -224,6 +254,60 @@ export default function EmployerOverviewPage() {
         </Link>
       </section>
 
+      {/* Weekly Application Statistics */}
+      {data.weeklyApplications && data.weeklyApplications.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-brand-dark">
+                <BarChart3 size={19} className="text-brand-secondary" />
+                Weekly Application Statistics
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Real candidate applications received across the past 4 weeks ({data.stats.applicationsLast7Days ?? 0} in the last 7 days).
+              </p>
+            </div>
+            <Link
+              href="/employer/analytics"
+              className="text-xs font-semibold text-brand-secondary hover:underline"
+            >
+              View Analytics
+            </Link>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {(() => {
+              const maxCount = Math.max(
+                1,
+                ...data.weeklyApplications.map((w) => w.count)
+              );
+              return data.weeklyApplications.map((week) => {
+                const heightPct = Math.round((week.count / maxCount) * 100);
+                return (
+                  <div
+                    key={week.label}
+                    className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+                  >
+                    <div className="flex h-20 items-end">
+                      <div
+                        className="w-full rounded-md bg-brand-secondary transition-all"
+                        style={{ height: `${Math.max(8, heightPct)}%` }}
+                      />
+                    </div>
+                    <p className="mt-2 text-lg font-semibold text-brand-dark">
+                      {week.count}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">
+                      {week.label}
+                    </p>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        </section>
+      )}
+
       {/* Distribution Bars */}
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -239,31 +323,36 @@ export default function EmployerOverviewPage() {
             </Link>
           </div>
           <div className="mt-5 space-y-3">
-            {["PUBLISHED", "DRAFT", "PAUSED", "CLOSED", "ARCHIVED"].map(
-              (status) => {
-                const count = data.jobStatusDistribution[status] || 0;
-                const pct =
-                  data.stats.totalJobs > 0
-                    ? Math.round((count / data.stats.totalJobs) * 100)
-                    : 0;
-                return (
-                  <div key={status}>
-                    <div className="flex justify-between text-xs font-medium text-slate-600">
-                      <span>{status}</span>
-                      <span>
-                        {count} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-2 rounded-full bg-slate-100">
-                      <div
-                        className="h-2 rounded-full bg-brand-secondary transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+            {[
+              "PUBLISHED",
+              "PENDING_APPROVAL",
+              "REJECTED",
+              "DRAFT",
+              "PAUSED",
+              "CLOSED",
+            ].map((status) => {
+              const count = data.jobStatusDistribution[status] || 0;
+              const pct =
+                data.stats.totalJobs > 0
+                  ? Math.round((count / data.stats.totalJobs) * 100)
+                  : 0;
+              return (
+                <div key={status}>
+                  <div className="flex justify-between text-xs font-medium text-slate-600">
+                    <span>{status.replace(/_/g, " ")}</span>
+                    <span>
+                      {count} ({pct}%)
+                    </span>
                   </div>
-                );
-              }
-            )}
+                  <div className="mt-1.5 h-2 rounded-full bg-slate-100">
+                    <div
+                      className="h-2 rounded-full bg-brand-secondary transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
