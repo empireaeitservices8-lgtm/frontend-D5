@@ -1,21 +1,223 @@
-
 export type PlanAudience = "job-seeker" | "employer";
-
-export type BillingCycle = "monthly" | "yearly";
 
 export interface SubscriptionPlan {
   id: string;
   name: string;
   audience: PlanAudience;
   description: string;
-  monthlyPrice: number;
+  price: number;
+  durationMonths: number;
   currency: string;
+  applicationLimit?: number;
+  isUnlimitedApplications?: boolean;
+  jobPostLimit?: number;
+  isUnlimitedJobPosts?: boolean;
+  talentSearchAccess?: boolean;
+  viewApplicantsAccess?: boolean;
+  chatAccess?: boolean;
+  newsPostAccess?: boolean;
+  portfolioAccess?: boolean;
+  featuredProfileAccess?: boolean;
+  featuredJobAccess?: boolean;
   features: string[];
   isPopular: boolean;
   buttonText: string;
 }
 
-export const YEARLY_DISCOUNT = 0.2;
+export interface AuthoritativePlanFields {
+  audience: "JOB_SEEKER" | "EMPLOYER" | PlanAudience;
+  durationMonths: number;
+  applicationLimit?: number;
+  isUnlimitedApplications?: boolean;
+  jobPostLimit?: number;
+  isUnlimitedJobPosts?: boolean;
+  talentSearchAccess?: boolean;
+  viewApplicantsAccess?: boolean;
+  chatAccess?: boolean;
+  newsPostAccess?: boolean;
+  portfolioAccess?: boolean;
+  featuredProfileAccess?: boolean;
+  featuredJobAccess?: boolean;
+  features?: unknown;
+}
+
+export function derivePlanFeatures(plan: AuthoritativePlanFields): string[] {
+  const isJobSeeker =
+    plan.audience === "JOB_SEEKER" || plan.audience === "job-seeker";
+  const months = Math.max(1, Number(plan.durationMonths || 1));
+
+  const structured: string[] = [
+    `${months}-month membership duration`,
+  ];
+
+  if (isJobSeeker) {
+    const appLimit = Math.max(0, Number(plan.applicationLimit ?? 0));
+    structured.push(
+      plan.isUnlimitedApplications
+        ? "Unlimited job applications"
+        : appLimit === 1
+          ? "Up to 1 job application"
+          : `Up to ${appLimit} job applications`
+    );
+    if (plan.portfolioAccess) {
+      structured.push("Public portfolio directory listing");
+    }
+    if (plan.featuredProfileAccess) {
+      structured.push("Featured professional profile placement");
+    }
+    if (plan.chatAccess) {
+      structured.push("Direct messaging & chat access");
+    }
+    if (plan.newsPostAccess) {
+      structured.push("Submit healthcare news articles");
+    }
+  } else {
+    const jobLimit = Math.max(0, Number(plan.jobPostLimit ?? 0));
+    structured.push(
+      plan.isUnlimitedJobPosts
+        ? "Unlimited job postings"
+        : jobLimit === 1
+          ? "Up to 1 job posting"
+          : `Up to ${jobLimit} job postings`
+    );
+    if (plan.viewApplicantsAccess !== false) {
+      structured.push("View & manage job applicants");
+    }
+    if (plan.talentSearchAccess) {
+      structured.push("Talent search directory access");
+    }
+    if (plan.featuredJobAccess) {
+      structured.push("Featured job listings access");
+    }
+    if (plan.chatAccess) {
+      structured.push("Direct messaging & chat access");
+    }
+    if (plan.newsPostAccess) {
+      structured.push("Submit healthcare news articles");
+    }
+  }
+
+  const rawList = Array.isArray(plan.features)
+    ? plan.features.map((f) => String(f || "").trim()).filter(Boolean)
+    : [];
+
+  const seen = new Set(structured.map((item) => item.toLowerCase()));
+  const custom: string[] = [];
+
+  for (const raw of rawList) {
+    const lower = raw.toLowerCase();
+    if (seen.has(lower)) continue;
+
+    // Filter legacy conflicting tier references and hardcoded quota strings;
+    // authoritative limits and capabilities are already emitted above.
+    const isConflictingOrRedundant =
+      /^everything in /i.test(raw) ||
+      /\b\d+\s*(?:active\s+)?job\s+post|unlimited\s*(?:active\s+)?job\s+post|\b\d+\s*(?:job\s+)?application|unlimited\s*(?:job\s+)?application|membership\s+duration|month\s+validity|apply for available jobs|receive job applications/i.test(
+        raw
+      ) ||
+      (!plan.featuredProfileAccess && /featured\s+professional\s+profile/i.test(raw)) ||
+      (!plan.featuredJobAccess && /featured\s+job/i.test(raw)) ||
+      (!plan.talentSearchAccess && /talent\s+search|candidate\s+search/i.test(raw)) ||
+      (!plan.portfolioAccess && /portfolio/i.test(raw)) ||
+      (!plan.chatAccess && /direct\s+messaging|chat\s+access/i.test(raw)) ||
+      (!plan.newsPostAccess && /healthcare\s+news|news\s+posting/i.test(raw)) ||
+      (/featured\s+job\s+listings?/i.test(raw) && Boolean(plan.featuredJobAccess)) ||
+      (/featured\s+professional\s+profile/i.test(raw) &&
+        Boolean(plan.featuredProfileAccess)) ||
+      (/talent\s+search\s+directory|direct\s+messaging\s*&\s*news\s+posting/i.test(
+        raw
+      ));
+
+    if (isConflictingOrRedundant) continue;
+
+    seen.add(lower);
+    custom.push(raw);
+  }
+
+  return [...structured, ...custom];
+}
+
+export function buildComparisonRows(
+  audience: PlanAudience,
+  plans: SubscriptionPlan[]
+): Array<{ feature: string; values: string[] }> {
+  if (plans.length === 0) {
+    return audience === "job-seeker"
+      ? jobSeekerComparison
+      : employerComparison;
+  }
+
+  const formatDurationCell = (months: number) =>
+    months === 1 ? "1 Month" : `${months} Months`;
+
+  if (audience === "job-seeker") {
+    return [
+      {
+        feature: "Duration",
+        values: plans.map((p) => formatDurationCell(p.durationMonths)),
+      },
+      {
+        feature: "Job Application Allowance",
+        values: plans.map((p) =>
+          p.isUnlimitedApplications
+            ? "Unlimited"
+            : String(p.applicationLimit ?? 0)
+        ),
+      },
+      {
+        feature: "Chat & Messaging",
+        values: plans.map((p) => (p.chatAccess ? "Included" : "—")),
+      },
+      {
+        feature: "Healthcare News Posting",
+        values: plans.map((p) => (p.newsPostAccess ? "Included" : "—")),
+      },
+      {
+        feature: "Public Portfolio Listing",
+        values: plans.map((p) => (p.portfolioAccess ? "Included" : "—")),
+      },
+      {
+        feature: "Featured Professional Profile",
+        values: plans.map((p) => (p.featuredProfileAccess ? "Included" : "—")),
+      },
+    ];
+  }
+
+  return [
+    {
+      feature: "Duration",
+      values: plans.map((p) => formatDurationCell(p.durationMonths)),
+    },
+    {
+      feature: "Job Posting Allowance",
+      values: plans.map((p) =>
+        p.isUnlimitedJobPosts ? "Unlimited" : String(p.jobPostLimit ?? 0)
+      ),
+    },
+    {
+      feature: "Applicant Review",
+      values: plans.map((p) =>
+        p.viewApplicantsAccess !== false ? "Included" : "—"
+      ),
+    },
+    {
+      feature: "Talent Search Directory",
+      values: plans.map((p) => (p.talentSearchAccess ? "Included" : "—")),
+    },
+    {
+      feature: "Chat & Messaging",
+      values: plans.map((p) => (p.chatAccess ? "Included" : "—")),
+    },
+    {
+      feature: "Healthcare News Posting",
+      values: plans.map((p) => (p.newsPostAccess ? "Included" : "—")),
+    },
+    {
+      feature: "Featured Job Listings",
+      values: plans.map((p) => (p.featuredJobAccess ? "Included" : "—")),
+    },
+  ];
+}
 
 export const subscriptionPlans: SubscriptionPlan[] = [
   {
@@ -23,239 +225,193 @@ export const subscriptionPlans: SubscriptionPlan[] = [
     name: "Basic",
     audience: "job-seeker",
     description:
-      "Everything you need to start your healthcare career journey.",
-    monthlyPrice: 0,
+      "Essential tools to start applying for verified healthcare jobs.",
+    price: 299,
+    durationMonths: 1,
     currency: "INR",
     features: [
-      "Create a professional profile",
-      "Browse healthcare job openings",
-      "Apply for available jobs",
-      "Save favourite jobs",
-      "Track job applications",
-      "Access healthcare news",
+      "1-month membership duration",
+      "Up to 10 job applications",
+      "Direct messaging & chat access",
+      "Submit healthcare news articles",
+      "Basic profile & credential uploads",
     ],
     isPopular: false,
-    buttonText: "Get Started",
+    buttonText: "Choose Basic",
+  },
+  {
+    id: "job-seeker-standard",
+    name: "Standard",
+    audience: "job-seeker",
+    description:
+      "Expanded job applications and public portfolio visibility for healthcare professionals.",
+    price: 799,
+    durationMonths: 3,
+    currency: "INR",
+    features: [
+      "3-month membership duration",
+      "Up to 40 job applications",
+      "Public portfolio directory listing",
+      "Direct messaging & chat access",
+      "Submit healthcare news articles",
+    ],
+    isPopular: true,
+    buttonText: "Choose Standard",
   },
   {
     id: "job-seeker-premium",
     name: "Premium",
     audience: "job-seeker",
     description:
-      "Increase your visibility and discover more career opportunities.",
-    monthlyPrice: 299,
+      "Unlimited job applications, portfolio showcase, and featured professional profile.",
+    price: 2499,
+    durationMonths: 12,
     currency: "INR",
     features: [
-      "Everything in Basic",
-      "Enhanced profile visibility",
-      "Advanced job alerts",
-      "Professional profile analytics",
-      "Resume management",
-      "Expanded professional networking",
-      "Priority customer support",
-    ],
-    isPopular: true,
-    buttonText: "Choose Premium",
-  },
-  {
-    id: "job-seeker-career-plus",
-    name: "Career Plus",
-    audience: "job-seeker",
-    description:
-      "Additional tools for ambitious healthcare professionals.",
-    monthlyPrice: 599,
-    currency: "INR",
-    features: [
-      "Everything in Premium",
-      "Featured professional profile",
-      "Advanced profile insights",
-      "Professional portfolio showcase",
-      "Personalised job recommendations",
-      "Professional development resources",
-      "Priority support",
+      "12-month membership duration",
+      "Unlimited job applications",
+      "Featured professional profile placement",
+      "Public portfolio directory listing",
+      "Direct messaging & news posting",
     ],
     isPopular: false,
-    buttonText: "Choose Career Plus",
+    buttonText: "Choose Premium",
   },
   {
     id: "employer-starter",
     name: "Starter",
     audience: "employer",
     description:
-      "Get started with healthcare recruitment at no cost.",
-    monthlyPrice: 0,
+      "Essential healthcare hiring access for clinics and smaller facilities.",
+    price: 1999,
+    durationMonths: 1,
     currency: "INR",
     features: [
-      "Create an employer profile",
-      "1 active job posting",
-      "Receive job applications",
-      "Basic candidate management",
-      "Employer dashboard",
-      "Standard customer support",
+      "1-month membership duration",
+      "Up to 3 job postings",
+      "Applicant management & review",
+      "Submit healthcare news articles",
     ],
     isPopular: false,
-    buttonText: "Get Started",
+    buttonText: "Choose Starter",
   },
   {
-    id: "employer-professional",
-    name: "Professional",
+    id: "employer-business",
+    name: "Business",
     audience: "employer",
     description:
-      "Powerful recruitment tools for growing healthcare organisations.",
-    monthlyPrice: 1999,
+      "Multi-month hiring with talent search and direct candidate messaging.",
+    price: 4999,
+    durationMonths: 3,
     currency: "INR",
     features: [
-      "Everything in Starter",
-      "10 active job postings",
-      "Advanced candidate search",
-      "Candidate shortlisting",
-      "Send job invitations",
-      "Recruitment analytics",
-      "Candidate credential insights",
-      "Priority customer support",
+      "3-month membership duration",
+      "Up to 15 job postings",
+      "Talent search directory access",
+      "Direct messaging & chat access",
+      "Submit healthcare news articles",
     ],
     isPopular: true,
-    buttonText: "Choose Professional",
+    buttonText: "Choose Business",
   },
   {
     id: "employer-enterprise",
     name: "Enterprise",
     audience: "employer",
     description:
-      "Comprehensive recruitment solutions for large organisations.",
-    monthlyPrice: 4999,
+      "Full-year unlimited hiring with featured jobs and talent discovery.",
+    price: 14999,
+    durationMonths: 12,
     currency: "INR",
     features: [
-      "Everything in Professional",
-      "Unlimited active job postings",
-      "Featured job listings",
-      "Advanced recruitment analytics",
-      "Enhanced employer visibility",
-      "Expanded talent discovery",
-      "Dedicated recruitment support",
-      "Priority customer service",
+      "12-month membership duration",
+      "Unlimited job postings",
+      "Featured job listings access",
+      "Talent search directory access",
+      "Direct messaging & news posting",
     ],
     isPopular: false,
     buttonText: "Choose Enterprise",
   },
 ];
 
-export function getPlanPrice(
-  plan: SubscriptionPlan,
-  billing: BillingCycle
-) {
-  if (billing === "monthly") {
-    return plan.monthlyPrice;
-  }
-
-  return Math.round(
-    plan.monthlyPrice * 12 * (1 - YEARLY_DISCOUNT)
-  );
-}
-
 export const jobSeekerComparison = [
   {
-    feature: "Professional Profile",
+    feature: "Duration",
+    values: ["1 Month", "3 Months", "12 Months"],
+  },
+  {
+    feature: "Job Application Allowance",
+    values: ["10", "40", "Unlimited"],
+  },
+  {
+    feature: "Chat & Messaging",
     values: ["Included", "Included", "Included"],
   },
   {
-    feature: "Job Search & Applications",
+    feature: "Healthcare News Posting",
     values: ["Included", "Included", "Included"],
   },
   {
-    feature: "Application Tracking",
-    values: ["Included", "Included", "Included"],
-  },
-  {
-    feature: "Advanced Job Alerts",
+    feature: "Public Portfolio Listing",
     values: ["—", "Included", "Included"],
   },
   {
-    feature: "Profile Analytics",
-    values: ["—", "Included", "Advanced"],
-  },
-  {
-    feature: "Featured Profile",
+    feature: "Featured Professional Profile",
     values: ["—", "—", "Included"],
-  },
-  {
-    feature: "Portfolio Showcase",
-    values: ["—", "—", "Included"],
-  },
-  {
-    feature: "Customer Support",
-    values: ["Standard", "Priority", "Priority"],
   },
 ];
 
 export const employerComparison = [
   {
-    feature: "Employer Profile",
+    feature: "Duration",
+    values: ["1 Month", "3 Months", "12 Months"],
+  },
+  {
+    feature: "Job Posting Allowance",
+    values: ["3", "15", "Unlimited"],
+  },
+  {
+    feature: "Applicant Review",
     values: ["Included", "Included", "Included"],
   },
   {
-    feature: "Active Job Postings",
-    values: ["1", "10", "Unlimited"],
+    feature: "Talent Search Directory",
+    values: ["—", "Included", "Included"],
   },
   {
-    feature: "Application Management",
+    feature: "Chat & Messaging",
+    values: ["—", "Included", "Configurable"],
+  },
+  {
+    feature: "Healthcare News Posting",
     values: ["Included", "Included", "Included"],
-  },
-  {
-    feature: "Advanced Candidate Search",
-    values: ["—", "Included", "Included"],
-  },
-  {
-    feature: "Candidate Shortlisting",
-    values: ["—", "Included", "Included"],
-  },
-  {
-    feature: "Job Invitations",
-    values: ["—", "Included", "Included"],
-  },
-  {
-    feature: "Recruitment Analytics",
-    values: ["—", "Included", "Advanced"],
   },
   {
     feature: "Featured Job Listings",
     values: ["—", "—", "Included"],
   },
-  {
-    feature: "Customer Support",
-    values: ["Standard", "Priority", "Dedicated"],
-  },
 ];
 
 export const pricingFAQs = [
   {
-    question: "Can I use D5 Connect for free?",
+    question: "Can I browse jobs and manage my profile without a paid plan?",
     answer:
-      "The proposed Basic and Starter plans provide access to essential job-seeking and recruitment features without a subscription fee.",
+      "Yes. Account creation, profile updates, credential uploads, and job browsing remain accessible. Active memberships unlock job applications, job submissions, talent search, and plan-gated networking tools.",
   },
   {
-    question: "Can I upgrade my subscription later?",
+    question: "How do plan durations and renewals work?",
     answer:
-      "Subscription upgrades are planned through your account dashboard once subscription management is implemented.",
+      "Each plan has its own validity period (such as 1, 3, or 12 months). Early renewals of your active plan start automatically after your current subscription expires.",
   },
   {
-    question: "What is the difference between monthly and yearly billing?",
+    question: "Do existing subscribers lose benefits if a plan changes later?",
     answer:
-      "Monthly subscriptions are billed each month. The proposed yearly subscriptions cover twelve months with a 20% discount.",
+      "No. Your purchased limits, pricing, duration, and feature entitlements are locked as an immutable snapshot on your subscription when activated.",
   },
   {
     question: "Does a paid subscription guarantee employment?",
     answer:
-      "No. Subscription plans provide additional platform features and visibility. Employment decisions remain with the recruiting organisations.",
-  },
-  {
-    question: "How can I cancel my subscription?",
-    answer:
-      "Subscription cancellation will be available through account settings once the payment and subscription systems are implemented.",
-  },
-  {
-    question: "Are online payments currently available?",
-    answer:
-      "Online payments are not enabled in this demonstration. Payment options will be introduced after backend integration.",
+      "No. Subscription plans unlock platform quotas and visibility features. Hiring decisions remain solely with recruiting healthcare organizations.",
   },
 ];

@@ -21,15 +21,13 @@ import {
 } from "lucide-react";
 
 import { publicService } from "@/services/publicService";
+import PublicFetchBanner from "@/components/common/PublicFetchBanner";
 import {
   subscriptionPlans as fallbackPlansMeta,
-  getPlanPrice,
-  jobSeekerComparison,
-  employerComparison,
   pricingFAQs,
-  YEARLY_DISCOUNT,
+  derivePlanFeatures,
+  buildComparisonRows,
   type PlanAudience,
-  type BillingCycle,
   type SubscriptionPlan,
 } from "@/constants/subscriptionPlans";
 
@@ -44,51 +42,112 @@ function formatPrice(
   }).format(price);
 }
 
+function formatDuration(months: number) {
+  if (months === 1) return "1 month";
+  if (months === 12) return "12 months";
+  return `${months} months`;
+}
+
 export default function PricingPlans() {
   const [audience, setAudience] =
     useState<PlanAudience>("job-seeker");
-
-  const [billing, setBilling] =
-    useState<BillingCycle>("monthly");
 
   const [openFAQ, setOpenFAQ] =
     useState<number | null>(0);
 
   const [livePlans, setLivePlans] = useState<SubscriptionPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
     publicService
       .listPlans()
       .then((rows) => {
+        if (!active) return;
         const mapped: SubscriptionPlan[] = rows.map((p) => {
           const code = String(p.code || "");
           const meta = fallbackPlansMeta.find((item) => item.id === code);
+          const resolvedPrice = Number(p.price ?? p.monthlyPrice ?? 0);
+          const resolvedDuration = Number(p.durationMonths ?? 1);
+          const resolvedAudience: PlanAudience =
+            String(p.audience) === "EMPLOYER" ? "employer" : "job-seeker";
+          const applicationLimit = Number(p.applicationLimit ?? 0);
+          const isUnlimitedApplications = Boolean(p.isUnlimitedApplications);
+          const jobPostLimit = Number(p.jobPostLimit ?? 0);
+          const isUnlimitedJobPosts = Boolean(p.isUnlimitedJobPosts);
+          const talentSearchAccess = Boolean(p.talentSearchAccess);
+          const viewApplicantsAccess = Boolean(p.viewApplicantsAccess ?? true);
+          const chatAccess = Boolean(p.chatAccess);
+          const newsPostAccess = Boolean(p.newsPostAccess);
+          const portfolioAccess = Boolean(p.portfolioAccess);
+          const featuredProfileAccess = Boolean(p.featuredProfileAccess);
+          const featuredJobAccess = Boolean(p.featuredJobAccess);
+
           return {
             id: code || String(p.id),
             name: String(p.name),
-            audience:
-              String(p.audience) === "EMPLOYER" ? "employer" : "job-seeker",
+            audience: resolvedAudience,
             description: String(p.description || meta?.description || ""),
-            monthlyPrice: Number(p.monthlyPrice || 0),
+            price: resolvedPrice,
+            durationMonths: resolvedDuration,
             currency: String(p.currency || "INR"),
+            applicationLimit,
+            isUnlimitedApplications,
+            jobPostLimit,
+            isUnlimitedJobPosts,
+            talentSearchAccess,
+            viewApplicantsAccess,
+            chatAccess,
+            newsPostAccess,
+            portfolioAccess,
+            featuredProfileAccess,
+            featuredJobAccess,
             isPopular: Boolean(p.isPopular),
-            buttonText: meta?.buttonText || "Choose Plan",
-            features: Array.isArray(p.features)
-              ? (p.features as string[])
-              : meta?.features || [],
+            buttonText: meta?.buttonText || `Choose ${String(p.name)}`,
+            features: derivePlanFeatures({
+              audience: resolvedAudience,
+              durationMonths: resolvedDuration,
+              applicationLimit,
+              isUnlimitedApplications,
+              jobPostLimit,
+              isUnlimitedJobPosts,
+              talentSearchAccess,
+              viewApplicantsAccess,
+              chatAccess,
+              newsPostAccess,
+              portfolioAccess,
+              featuredProfileAccess,
+              featuredJobAccess,
+              features: Array.isArray(p.features)
+                ? p.features
+                : meta?.features || [],
+            }),
           };
         });
-        if (mapped.length > 0) setLivePlans(mapped);
+        setLivePlans(mapped);
+        setError("");
       })
-      .catch(() => {});
-  }, []);
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load live membership plans right now."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const plans = livePlans.filter((plan) => plan.audience === audience);
 
-  const comparison =
-    audience === "job-seeker"
-      ? jobSeekerComparison
-      : employerComparison;
+  const comparison = buildComparisonRows(audience, plans);
 
   return (
     <div className="bg-[#f7f9f6]">
@@ -173,74 +232,41 @@ export default function PricingPlans() {
 
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
 
-        {/* Billing Switch */}
-
-        <div className="mb-12 flex flex-wrap items-center justify-center gap-4">
-
-          <span className="text-sm font-medium text-slate-600">
-            Billing cycle:
-          </span>
-
-          <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1">
-
-            <button
-              type="button"
-              aria-pressed={billing === "monthly"}
-              onClick={() => setBilling("monthly")}
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                billing === "monthly"
-                  ? "bg-brand-primary text-white"
-                  : "text-slate-600"
-              }`}
-            >
-
-              Monthly
-
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={billing === "yearly"}
-              onClick={() => setBilling("yearly")}
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                billing === "yearly"
-                  ? "bg-brand-primary text-white"
-                  : "text-slate-600"
-              }`}
-            >
-
-              Yearly
-
-            </button>
-
-          </div>
-
-          <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800">
-
-            Save {YEARLY_DISCOUNT * 100}%
-
-          </span>
-
-        </div>
+        {error && !loading && (
+          <PublicFetchBanner
+            error={error}
+            className="mb-8"
+            onRetry={() => {
+              setError("");
+              setLoading(true);
+              setReloadKey((k) => k + 1);
+            }}
+          />
+        )}
 
         {/* Plan Cards */}
 
+        {loading ? (
+          <div className="grid items-stretch gap-7 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-[440px] animate-pulse rounded-[28px] border border-slate-200 bg-white p-8"
+              />
+            ))}
+          </div>
+        ) : plans.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+            No active membership plans are configured for this category yet.
+          </div>
+        ) : (
         <div className="grid items-stretch gap-7 lg:grid-cols-3">
 
           {plans.map((plan) => {
-            const price = getPlanPrice(plan, billing);
-
-            const isFree = plan.monthlyPrice === 0;
-
-            const yearlySaving =
-              plan.monthlyPrice * 12 -
-              getPlanPrice(plan, "yearly");
-
             const registrationParams =
               new URLSearchParams({
                 role: audience,
                 plan: plan.id,
-                billing,
               });
 
             return (
@@ -303,7 +329,7 @@ export default function PricingPlans() {
 
                     <span className="text-5xl font-semibold tracking-tight">
 
-                      {formatPrice(price, plan.currency)}
+                      {formatPrice(plan.price, plan.currency)}
 
                     </span>
 
@@ -315,11 +341,7 @@ export default function PricingPlans() {
                       }`}
                     >
 
-                      {isFree
-                        ? ""
-                        : billing === "monthly"
-                          ? "/ month"
-                          : "/ year"}
+                      / {formatDuration(plan.durationMonths)}
 
                     </span>
 
@@ -333,14 +355,7 @@ export default function PricingPlans() {
                     }`}
                   >
 
-                    {isFree
-                      ? "Free membership"
-                      : billing === "yearly"
-                        ? `Save ${formatPrice(
-                            yearlySaving,
-                            plan.currency
-                          )} annually`
-                        : "Billed monthly"}
+                    Valid for {formatDuration(plan.durationMonths)} per activation
 
                   </p>
 
@@ -426,12 +441,12 @@ export default function PricingPlans() {
           })}
 
         </div>
+        )}
 
         <p className="mt-7 text-center text-xs leading-6 text-slate-500">
 
-          Prices and membership benefits are
-          proposed demonstration values.
-          No payment is collected when selecting a plan.
+          Live membership plans are configured by D5 Connect administration.
+          No online payment is charged when previewing public plans.
 
         </p>
 
@@ -448,9 +463,9 @@ export default function PricingPlans() {
             },
             {
               icon: CreditCard,
-              title: "Flexible Billing",
+              title: "Flexible Durations",
               description:
-                "Monthly and yearly membership options.",
+                "1-month, 3-month, and 12-month membership tiers.",
             },
             {
               icon: Headphones,

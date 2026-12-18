@@ -349,6 +349,17 @@ export const adminService = {
     return res.data;
   },
 
+  async updateSubscriptionStatus(
+    id: string,
+    payload: { status: "CANCELLED" | "REVOKED"; reason?: string }
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/subscriptions/${encodeURIComponent(id)}/status`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
   async listPayments() {
     const res = await apiRequest<Array<Record<string, unknown>>>(
       "/admin/payments"

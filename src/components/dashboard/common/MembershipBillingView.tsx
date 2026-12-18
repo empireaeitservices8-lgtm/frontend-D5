@@ -9,28 +9,36 @@ import {
   Loader2,
   AlertCircle,
   ShieldCheck,
+  Clock,
 } from "lucide-react";
 import {
   billingService,
   type MembershipPlanDto,
   type PaymentDto,
+  type PlanEntitlementsDto,
   type SubscriptionDto,
 } from "@/services/billingService";
+import { derivePlanFeatures } from "@/constants/subscriptionPlans";
+
+function formatDuration(months: number) {
+  return months === 1 ? "1 month" : `${months} months`;
+}
+
+function generateIdempotencyKey(prefix: string) {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${String(performance.now()).replace(".", "")}`;
+}
 
 export default function MembershipBillingView() {
   const [plans, setPlans] = useState<MembershipPlanDto[]>([]);
   const [currentSub, setCurrentSub] = useState<SubscriptionDto | null>(null);
-  const [entitlements, setEntitlements] = useState<{
-    planName: string;
-    planCode: string;
-    jobPostLimit: number | null;
-    talentSearchLimit: number | null;
-    featuredJobAccess: boolean;
-  } | null>(null);
+  const [scheduledRenewal, setScheduledRenewal] =
+    useState<SubscriptionDto | null>(null);
+  const [entitlements, setEntitlements] =
+    useState<PlanEntitlementsDto | null>(null);
   const [payments, setPayments] = useState<PaymentDto[]>([]);
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
-    "monthly"
-  );
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -46,6 +54,7 @@ export default function MembershipBillingView() {
       ]);
       setPlans(plansData);
       setCurrentSub(subData.currentSubscription);
+      setScheduledRenewal(subData.scheduledRenewal ?? null);
       setEntitlements(subData.entitlements);
       setPayments(paymentData);
     } catch (err) {
@@ -62,22 +71,30 @@ export default function MembershipBillingView() {
     return () => window.clearTimeout(id);
   }, []);
 
-  async function handleCheckout(plan: MembershipPlanDto) {
+  async function handleCheckout(
+    plan: MembershipPlanDto,
+    mode: "NEW" | "RENEW"
+  ) {
     setProcessingId(plan.id);
     setError("");
     setMessage("");
+    const idempotencyKey = generateIdempotencyKey("chk");
+
     try {
       await billingService.testCheckout({
         planId: plan.id,
-        billingCycle,
+        mode,
+        idempotencyKey,
       });
       setMessage(
-        `Activated ${plan.name} (${billingCycle}) via development test payment.`
+        mode === "RENEW"
+          ? `Renewal scheduled for ${plan.name} (${formatDuration(plan.durationMonths)}) via development test payment.`
+          : `Activated ${plan.name} (${formatDuration(plan.durationMonths)}) via development test payment.`
       );
       await loadAll();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to activate membership"
+        err instanceof Error ? err.message : "Unable to process membership"
       );
     } finally {
       setProcessingId(null);
@@ -97,6 +114,8 @@ export default function MembershipBillingView() {
     );
   }
 
+  const hasActive = Boolean(entitlements?.hasActivePlan && currentSub);
+
   return (
     <div className="space-y-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -105,25 +124,9 @@ export default function MembershipBillingView() {
             Membership & Billing
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage your subscription plan, entitlements, and billing invoices.
+            Manage your purchased membership snapshot, allowances, and billing
+            history.
           </p>
-        </div>
-
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-          {(["monthly", "yearly"] as const).map((cycle) => (
-            <button
-              key={cycle}
-              type="button"
-              onClick={() => setBillingCycle(cycle)}
-              className={`rounded-lg px-4 py-2 text-xs font-semibold capitalize transition ${
-                billingCycle === cycle
-                  ? "bg-brand-primary text-white"
-                  : "text-slate-600 hover:text-brand-dark"
-              }`}
-            >
-              {cycle === "yearly" ? "Yearly (Save 20%)" : "Monthly"}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -141,41 +144,97 @@ export default function MembershipBillingView() {
         </div>
       )}
 
-      {/* Current Plan */}
+      {/* Current Plan Summary */}
       <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-[#064e3b] to-[#047857] p-6 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-200">
               Current Subscription
             </p>
             <h2 className="mt-2 text-2xl font-semibold">
-              {entitlements?.planName || "Free Starter"}
+              {hasActive && entitlements?.planName
+                ? entitlements.planName
+                : "No Active Paid Plan"}
             </h2>
-            {currentSub ? (
-              <p className="mt-1 text-sm text-emerald-100">
-                Active ({currentSub.billingCycle}) until{" "}
-                {new Date(currentSub.endsAt).toLocaleDateString("en-IN")}
-              </p>
+            {hasActive && currentSub ? (
+              <div className="mt-2 space-y-1 text-sm text-emerald-100">
+                <p>
+                  Purchased {formatDuration(currentSub.durationMonthsSnapshot)}{" "}
+                  at ₹{currentSub.priceSnapshot.toLocaleString("en-IN")} · Valid
+                  until{" "}
+                  {new Date(currentSub.endsAt).toLocaleDateString("en-IN")}
+                </p>
+                {currentSub.plan.audience === "JOB_SEEKER" && entitlements && (
+                  <p className="text-xs text-emerald-200">
+                    Applications:{" "}
+                    {entitlements.isUnlimitedApplications
+                      ? `Unlimited (${entitlements.applicationsUsed} used)`
+                      : `${entitlements.applicationsRemaining} remaining of ${entitlements.applicationLimit}`}
+                  </p>
+                )}
+                {currentSub.plan.audience === "EMPLOYER" && entitlements && (
+                  <p className="text-xs text-emerald-200">
+                    Job Postings:{" "}
+                    {entitlements.isUnlimitedJobPosts
+                      ? `Unlimited (${entitlements.jobPostsUsed} used, ${entitlements.jobPostsReserved} reserved)`
+                      : `${entitlements.jobPostsRemaining} remaining of ${entitlements.jobPostLimit} (${entitlements.jobPostsUsed} used, ${entitlements.jobPostsReserved} reserved)`}
+                  </p>
+                )}
+              </div>
             ) : (
-              <p className="mt-1 text-sm text-emerald-100">
-                Default free tier active. Upgrade anytime to unlock more features.
+              <p className="mt-2 text-sm text-emerald-100">
+                You do not have an active paid membership. Profile updates, job
+                browsing, saved jobs, and credential uploads remain available.
               </p>
             )}
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-xs font-medium">
-            <ShieldCheck size={16} />
-            Development Test Payment Mode
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-xs font-medium">
+              <ShieldCheck size={16} />
+              Development Test Checkout Only
+            </div>
+            {entitlements?.isTestSubscription && (
+              <span className="rounded-lg bg-amber-300/20 px-3 py-1 text-[11px] font-semibold text-amber-100">
+                Isolated Test Subscription
+              </span>
+            )}
           </div>
         </div>
+
+        {scheduledRenewal && (
+          <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs text-emerald-50">
+            <Clock size={15} />
+            <span>
+              Scheduled renewal queued: <strong>{scheduledRenewal.planNameSnapshot}</strong>{" "}
+              ({formatDuration(scheduledRenewal.durationMonthsSnapshot)}) from{" "}
+              {new Date(scheduledRenewal.startsAt).toLocaleDateString("en-IN")} to{" "}
+              {new Date(scheduledRenewal.endsAt).toLocaleDateString("en-IN")}.
+            </span>
+          </div>
+        )}
       </section>
 
       {/* Plans */}
       <section className="grid gap-5 md:grid-cols-3">
         {plans.map((plan) => {
-          const price =
-            billingCycle === "yearly" ? plan.yearlyPrice : plan.monthlyPrice;
-          const isCurrent = entitlements?.planCode === plan.code;
+          const isCurrent =
+            hasActive && currentSub?.planId === plan.id;
+          const hasAnotherActive =
+            hasActive && currentSub?.planId !== plan.id;
+          const alreadyRenewed = Boolean(isCurrent && scheduledRenewal);
+          const disabled =
+            processingId === plan.id ||
+            alreadyRenewed ||
+            hasAnotherActive;
+
+          const buttonLabel = alreadyRenewed
+            ? "Renewal Scheduled"
+            : isCurrent
+              ? "Renew Plan (Test Payment)"
+              : hasAnotherActive
+                ? "Upgrade Deferred Until Expiry"
+                : "Activate (Test Payment)";
 
           return (
             <div
@@ -203,48 +262,40 @@ export default function MembershipBillingView() {
               </p>
 
               <p className="mt-5 text-3xl font-bold text-brand-dark">
-                {price === 0
-                  ? "Free"
-                  : `₹${price.toLocaleString("en-IN")}`}
-                {price > 0 && (
-                  <span className="ml-1 text-xs font-normal text-slate-500">
-                    /{billingCycle === "yearly" ? "year" : "month"}
-                  </span>
-                )}
+                ₹{plan.price.toLocaleString("en-IN")}
+                <span className="ml-1 text-xs font-normal text-slate-500">
+                  / {formatDuration(plan.durationMonths)}
+                </span>
               </p>
 
               <ul className="mt-6 flex-1 space-y-2.5 text-xs text-slate-600">
-                {(Array.isArray(plan.features) ? plan.features : []).map(
-                  (feat) => (
-                    <li key={feat} className="flex items-start gap-2">
-                      <CheckCircle2
-                        size={15}
-                        className="mt-0.5 shrink-0 text-emerald-600"
-                      />
-                      <span>{feat}</span>
-                    </li>
-                  )
-                )}
+                {derivePlanFeatures(plan).map((feat) => (
+                  <li key={feat} className="flex items-start gap-2">
+                    <CheckCircle2
+                      size={15}
+                      className="mt-0.5 shrink-0 text-emerald-600"
+                    />
+                    <span>{feat}</span>
+                  </li>
+                ))}
               </ul>
 
               <button
                 type="button"
-                disabled={isCurrent || processingId === plan.id}
-                onClick={() => handleCheckout(plan)}
+                disabled={disabled}
+                onClick={() =>
+                  void handleCheckout(plan, isCurrent ? "RENEW" : "NEW")
+                }
                 className={`mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
-                  isCurrent
-                    ? "cursor-default bg-emerald-50 text-emerald-700"
+                  alreadyRenewed || hasAnotherActive
+                    ? "cursor-not-allowed bg-slate-100 text-slate-500"
                     : "bg-brand-primary text-white hover:bg-brand-secondary disabled:opacity-50"
                 }`}
               >
                 {processingId === plan.id && (
                   <Loader2 size={16} className="animate-spin" />
                 )}
-                {isCurrent
-                  ? "Current Plan"
-                  : price === 0
-                    ? "Select Free Plan"
-                    : "Activate (Test Payment)"}
+                {buttonLabel}
               </button>
             </div>
           );
@@ -314,4 +365,3 @@ export default function MembershipBillingView() {
     </div>
   );
 }
-
