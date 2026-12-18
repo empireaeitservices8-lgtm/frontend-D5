@@ -15,6 +15,7 @@ import {
   Save,
   X,
   MessageCircle,
+  Star,
 } from "lucide-react";
 import {
   employerService,
@@ -76,6 +77,9 @@ export default function EmployerApplicationsView({
   const [ivLocation, setIvLocation] = useState("");
   const [ivLink, setIvLink] = useState("");
   const [ivInstructions, setIvInstructions] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const loadList = useCallback(async () => {
     try {
@@ -287,6 +291,30 @@ export default function EmployerApplicationsView({
       );
     } finally {
       setUpdating(false);
+    }
+  }
+
+  async function handleSubmitCandidateReview() {
+    if (!detail || submittingReview) return;
+    setSubmittingReview(true);
+    setError("");
+    setMessage("");
+    try {
+      await employerService.submitReview({
+        jobSeekerId: detail.candidate.id,
+        rating: reviewRating,
+        comment: reviewComment.trim() || undefined,
+      });
+      setReviewComment("");
+      setMessage(
+        `Submitted ${reviewRating}★ review for ${detail.candidate.fullName}.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to submit review."
+      );
+    } finally {
+      setSubmittingReview(false);
     }
   }
 
@@ -747,6 +775,50 @@ export default function EmployerApplicationsView({
                       </span>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* Hired Candidate Rating & Review */}
+              {detail.status === "SELECTED" && (
+                <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+                  <div className="flex items-center gap-2">
+                    <Star size={16} className="fill-amber-400 text-amber-500" />
+                    <h3 className="text-xs font-semibold text-brand-dark">
+                      Rate & Review Hired Candidate
+                    </h3>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[1, 2, 3, 4, 5].map((starVal) => (
+                      <button
+                        key={starVal}
+                        type="button"
+                        onClick={() => setReviewRating(starVal)}
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                          reviewRating >= starVal
+                            ? "border-amber-300 bg-amber-100 text-amber-800"
+                            : "border-slate-200 bg-white text-slate-500"
+                        }`}
+                      >
+                        {starVal}★
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Optional professional feedback on clinical competence and teamwork..."
+                    className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs outline-none focus:border-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={submittingReview}
+                    onClick={() => void handleSubmitCandidateReview()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:bg-brand-secondary disabled:opacity-50"
+                  >
+                    <Star size={13} />
+                    {submittingReview ? "Submitting..." : "Submit Verified Review"}
+                  </button>
                 </div>
               )}
 

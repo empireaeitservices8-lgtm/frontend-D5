@@ -37,6 +37,10 @@ export default function ProfessionalDetailsPage() {
             (raw.availability as DetailedProfessional["availability"]) ||
             "OPEN_TO_WORK",
           isVerified: Boolean(raw.isVerified),
+          isFeatured: Boolean(raw.isFeatured),
+          connectionCount: Number(raw.connectionCount || 0),
+          ratingDistribution:
+            (raw.ratingDistribution as Record<string, number>) || undefined,
           profileImage: raw.profileImage ? String(raw.profileImage) : undefined,
           avatarColor: String(
             raw.avatarColor || "bg-emerald-100 text-emerald-700"
@@ -52,6 +56,9 @@ export default function ProfessionalDetailsPage() {
             certifications: Array.isArray(d.certifications)
               ? (d.certifications as DetailedProfessional["details"]["certifications"])
               : [],
+            registrations: Array.isArray(d.registrations)
+              ? (d.registrations as DetailedProfessional["details"]["registrations"])
+              : [],
             languages: Array.isArray(d.languages)
               ? (d.languages as string[])
               : [],
@@ -64,8 +71,12 @@ export default function ProfessionalDetailsPage() {
             preferredJobTypes: Array.isArray(d.preferredJobTypes)
               ? (d.preferredJobTypes as string[])
               : [],
-            portfolio: [],
-            reviews: [],
+            portfolio: Array.isArray(d.portfolio)
+              ? (d.portfolio as DetailedProfessional["details"]["portfolio"])
+              : [],
+            reviews: Array.isArray(d.reviews)
+              ? (d.reviews as DetailedProfessional["details"]["reviews"])
+              : [],
           },
         });
       })

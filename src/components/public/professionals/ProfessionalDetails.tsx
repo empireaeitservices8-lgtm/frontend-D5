@@ -1,4 +1,7 @@
 
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import SafeImage from "@/components/common/SafeImage";
 
@@ -19,9 +22,14 @@ import {
   CheckCircle2,
   CalendarDays,
   ArrowUpRight,
+  Users,
+  Sparkles,
+  Flag,
+  X,
 } from "lucide-react";
 
 import ProfessionalActions from "@/components/public/professionals/ProfessionalActions";
+import { apiRequest } from "@/lib/api";
 
 import type {
   DetailedProfessional,
@@ -58,6 +66,37 @@ export default function ProfessionalDetails({
   professional,
 }: ProfessionalDetailsProps) {
   const { details } = professional;
+  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("INAPPROPRIATE_CONTENT");
+  const [reportDesc, setReportDesc] = useState("");
+  const [reportFeedback, setReportFeedback] = useState("");
+  const [reporting, setReporting] = useState(false);
+
+  async function handleReportReview() {
+    if (!reportTargetId || reporting) return;
+    setReporting(true);
+    setReportFeedback("");
+    try {
+      await apiRequest(`/reviews/${encodeURIComponent(reportTargetId)}/report`, {
+        method: "POST",
+        body: JSON.stringify({
+          reason: reportReason,
+          description: reportDesc.trim() || undefined,
+        }),
+      });
+      setReportTargetId(null);
+      setReportDesc("");
+      setReportFeedback("Review reported for Admin moderation.");
+    } catch (err) {
+      setReportFeedback(
+        err instanceof Error
+          ? err.message
+          : "Sign in to submit a review moderation report."
+      );
+    } finally {
+      setReporting(false);
+    }
+  }
 
   const availability =
     availabilityStyles[professional.availability] ||
@@ -218,6 +257,16 @@ export default function ProfessionalDetails({
                     </span>
                   )}
 
+                  {professional.isFeatured && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+
+                      <Sparkles size={15} />
+
+                      Featured Profile
+
+                    </span>
+                  )}
+
                 </div>
 
                 <p className="mt-3 text-lg font-semibold text-brand-secondary">
@@ -246,7 +295,17 @@ export default function ProfessionalDetails({
 
                   </span>
 
-                  {professional.reviewCount > 0 && (
+                  {typeof professional.connectionCount === "number" && (
+                    <span className="flex items-center gap-2">
+
+                      <Users size={17} />
+
+                      {professional.connectionCount} connections
+
+                    </span>
+                  )}
+
+                  {professional.reviewCount > 0 ? (
                     <span className="flex items-center gap-2">
 
                       <Star
@@ -261,6 +320,8 @@ export default function ProfessionalDetails({
                       ({professional.reviewCount} reviews)
 
                     </span>
+                  ) : (
+                    <span className="text-slate-400">No reviews yet</span>
                   )}
 
                 </div>
@@ -284,9 +345,7 @@ export default function ProfessionalDetails({
             </div>
 
             <p className="mt-5 text-xs text-slate-500">
-              Fictional demonstration profile.
-              Qualifications, ratings and verification
-              information are illustrative.
+              Verified healthcare professional profile and published portfolio.
             </p>
 
           </div>
@@ -649,6 +708,34 @@ export default function ProfessionalDetails({
 
             </section>
 
+            {/* Professional Registrations */}
+
+            {details.registrations && details.registrations.length > 0 && (
+              <section className={sectionClass}>
+                <div className="flex items-center gap-3">
+                  <ShieldCheck size={23} className="text-brand-secondary" />
+                  <h2 className="text-xl font-bold text-brand-dark">
+                    Professional Registrations
+                  </h2>
+                </div>
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {details.registrations.map((reg) => (
+                    <div
+                      key={reg.id}
+                      className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 text-xs"
+                    >
+                      <p className="font-semibold text-brand-dark">
+                        {reg.councilName}
+                      </p>
+                      <p className="mt-1 text-slate-600">
+                        Registration #: {reg.registrationNumber}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Languages */}
 
             <section className={sectionClass}>
@@ -707,9 +794,16 @@ export default function ProfessionalDetails({
                       className="rounded-xl border border-slate-200 p-4"
                     >
 
-                      <h3 className="font-semibold text-brand-dark">
-                        {item.title}
-                      </h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-brand-dark">
+                          {item.title}
+                        </h3>
+                        {item.category && (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
+                            {item.category}
+                          </span>
+                        )}
+                      </div>
 
                       <p className="mt-2 text-sm leading-7 text-slate-600">
                         {item.description}
@@ -762,42 +856,62 @@ export default function ProfessionalDetails({
               </div>
 
               {professional.reviewCount > 0 && (
-                <div className="mt-6 flex flex-wrap items-center gap-5 rounded-xl bg-slate-50 p-5">
-
-                  <p className="text-4xl font-bold text-brand-dark">
-                    {professional.rating.toFixed(1)}
-                  </p>
-
-                  <div>
-
-                    <div className="flex gap-1">
-
-                      {Array.from({
-                        length: 5,
-                      }).map((_, index) => (
-                        <Star
-                          key={index}
-                          size={19}
-                          className={
-                            index <
-                            Math.round(
-                              professional.rating
-                            )
-                              ? "fill-amber-400 text-amber-400"
-                              : "text-slate-300"
-                          }
-                        />
-                      ))}
-
-                    </div>
-
-                    <p className="mt-2 text-xs text-slate-500">
-                      Based on {professional.reviewCount} sample reviews
+                <div className="mt-6 grid gap-5 rounded-xl bg-slate-50 p-5 sm:grid-cols-[auto_1fr]">
+                  <div className="flex items-center gap-4">
+                    <p className="text-4xl font-bold text-brand-dark">
+                      {professional.rating.toFixed(1)}
                     </p>
-
+                    <div>
+                      <div className="flex gap-1">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <Star
+                            key={index}
+                            size={19}
+                            className={
+                              index < Math.round(professional.rating)
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-300"
+                            }
+                          />
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-slate-500">
+                        Based on {professional.reviewCount} verified{" "}
+                        {professional.reviewCount === 1 ? "review" : "reviews"}
+                      </p>
+                    </div>
                   </div>
-
+                  {professional.ratingDistribution && (
+                    <div className="space-y-1.5 text-xs text-slate-600">
+                      {[5, 4, 3, 2, 1].map((star) => {
+                        const count =
+                          professional.ratingDistribution?.[String(star)] ?? 0;
+                        const pct =
+                          professional.reviewCount > 0
+                            ? Math.round((count / professional.reviewCount) * 100)
+                            : 0;
+                        return (
+                          <div key={star} className="flex items-center gap-2">
+                            <span className="w-7 text-right font-medium">{star}★</span>
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+                              <div
+                                className="h-full rounded-full bg-amber-400"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="w-6 text-right text-slate-400">{count}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
+              )}
+
+              {reportFeedback && (
+                <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+                  {reportFeedback}
+                </p>
               )}
 
               <div className="mt-5 space-y-4">
@@ -823,22 +937,37 @@ export default function ProfessionalDetails({
 
                         </div>
 
-                        <span className="flex items-center gap-1 text-sm font-semibold">
+                        <div className="flex items-center gap-3">
+                          <span className="flex items-center gap-1 text-sm font-semibold">
 
-                          <Star
-                            size={16}
-                            className="fill-amber-400 text-amber-400"
-                          />
+                            <Star
+                              size={16}
+                              className="fill-amber-400 text-amber-400"
+                            />
 
-                          {review.rating.toFixed(1)}
+                            {review.rating.toFixed(1)}
 
-                        </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReportTargetId(review.id);
+                              setReportFeedback("");
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-50"
+                          >
+                            <Flag size={11} />
+                            Report
+                          </button>
+                        </div>
 
                       </div>
 
-                      <p className="mt-4 text-sm leading-7 text-slate-600">
-                        {review.comment}
-                      </p>
+                      {review.comment && (
+                        <p className="mt-4 text-sm leading-7 text-slate-600">
+                          {review.comment}
+                        </p>
+                      )}
 
                       <p className="mt-3 text-xs text-slate-400">
                         {review.date}
@@ -848,12 +977,68 @@ export default function ProfessionalDetails({
                   ))
                 ) : (
                   <p className="text-sm text-slate-500">
-                    Individual review details are
-                    not available in this demonstration.
+                    No reviews yet.
                   </p>
                 )}
 
               </div>
+
+              {reportTargetId && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+                  <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h3 className="text-base font-semibold text-brand-dark">
+                        Report Inappropriate Review
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setReportTargetId(null)}
+                        className="rounded-lg p-1 text-slate-500"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <div className="mt-4 space-y-3 text-xs">
+                      <select
+                        value={reportReason}
+                        onChange={(e) => setReportReason(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                      >
+                        <option value="INAPPROPRIATE_CONTENT">Inappropriate Content</option>
+                        <option value="HARASSMENT">Harassment</option>
+                        <option value="SPAM">Spam</option>
+                        <option value="SCAM_OR_FRAUD">Misleading / Fraud</option>
+                        <option value="IMPERSONATION">Impersonation</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+                      <textarea
+                        rows={3}
+                        value={reportDesc}
+                        onChange={(e) => setReportDesc(e.target.value)}
+                        placeholder="Optional moderation context..."
+                        className="w-full rounded-xl border border-slate-200 p-3 text-sm"
+                      />
+                    </div>
+                    <div className="mt-4 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setReportTargetId(null)}
+                        className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={reporting}
+                        onClick={() => void handleReportReview()}
+                        className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {reporting ? "Submitting..." : "Submit Report"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
             </section>
 
@@ -999,15 +1184,15 @@ export default function ProfessionalDetails({
                 <p className="text-sm font-semibold text-brand-dark">
 
                   {professional.isVerified
-                    ? "Verified Profile"
-                    : "Verification Not Available"}
+                    ? "Verified Healthcare Professional"
+                    : "Pending Verification"}
 
                 </p>
 
                 <p className="mt-2 text-xs leading-6 text-slate-500">
-                  This status is based on demonstration
-                  data and does not represent an actual
-                  credential verification.
+                  {professional.isVerified
+                    ? "Credentials and registration records have been verified by D5 Connect moderation."
+                    : "Credential verification is pending admin review."}
                 </p>
 
               </div>

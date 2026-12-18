@@ -326,11 +326,15 @@ export default function ProfessionalListing() {
           );
 
         case "HIGHEST_RATED":
-        default:
+        default: {
+          const scoreA = a.reviewCount > 0 ? a.rating : -1;
+          const scoreB = b.reviewCount > 0 ? b.rating : -1;
           return (
-            b.rating - a.rating ||
-            b.reviewCount - a.reviewCount
+            scoreB - scoreA ||
+            b.reviewCount - a.reviewCount ||
+            b.experienceYears - a.experienceYears
           );
+        }
       }
     });
   }, [professionals, filters, sortBy]);
@@ -441,7 +445,7 @@ export default function ProfessionalListing() {
         </div>
 
         <p className="mx-auto mt-3 max-w-7xl px-5 text-xs text-slate-500 sm:px-8">
-          Statistics are based on demonstration profiles.
+          Verified healthcare professionals with active public portfolios.
         </p>
 
       </section>

@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 
 import { useJobSeekerProfile } from "@/hooks/useJobSeekerProfile";
+import PortfolioManagerSection from "./PortfolioManagerSection";
 
 import type {
   JobSeekerProfile,
@@ -1651,6 +1652,9 @@ export default function ProfileOverview() {
           {saving ? "Saving Changes..." : "Save Changes"}
         </button>
       </div>
+
+      {/* PUBLIC PORTFOLIO MANAGER */}
+      <PortfolioManagerSection />
 
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileSpreadsheet, Loader2, AlertCircle } from "lucide-react";
+import { Download, FileSpreadsheet, Loader2, AlertCircle, Star, CheckCircle2 } from "lucide-react";
 import { adminService } from "@/services/adminService";
 
 export default function AdminReportsPage() {
@@ -10,23 +10,54 @@ export default function AdminReportsPage() {
   const [data, setData] = useState<Awaited<
     ReturnType<typeof adminService.getReports>
   > | null>(null);
+  const [reviews, setReviews] = useState<
+    Awaited<ReturnType<typeof adminService.listReviews>>["items"]
+  >([]);
+  const [modFeedback, setModFeedback] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadReports = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await adminService.getReports({
-        from: from || undefined,
-        to: to || undefined,
-      });
+      const [res, revRes] = await Promise.all([
+        adminService.getReports({
+          from: from || undefined,
+          to: to || undefined,
+        }),
+        adminService.listReviews().catch(() => ({ items: [] })),
+      ]);
       setData(res);
+      setReviews(revRes.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load reports.");
     } finally {
       setLoading(false);
     }
   }, [from, to]);
+
+  async function handleModerateReview(
+    reviewId: string,
+    status: "PUBLISHED" | "HIDDEN" | "REMOVED"
+  ) {
+    setError("");
+    setModFeedback("");
+    try {
+      await adminService.moderateReview(reviewId, {
+        status,
+        moderationReason:
+          status === "PUBLISHED"
+            ? undefined
+            : `Review ${status.toLowerCase()} by Admin moderation`,
+      });
+      setModFeedback(`Review moved to ${status}.`);
+      await loadReports();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to moderate review."
+      );
+    }
+  }
 
   useEffect(() => {
     const id = window.setTimeout(() => void loadReports(), 0);
@@ -161,6 +192,86 @@ export default function AdminReportsPage() {
           </div>
         </div>
       ) : null}
+
+      {/* Professional Review Moderation */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-brand-dark">
+              <Star size={18} className="text-amber-500" />
+              Professional Reviews & Moderation
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Audit verified employer reviews and resolve reported feedback.
+            </p>
+          </div>
+          {modFeedback && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 size={14} />
+              {modFeedback}
+            </span>
+          )}
+        </div>
+
+        {reviews.length === 0 ? (
+          <p className="mt-4 text-xs text-slate-500">
+            No submitted professional reviews yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {reviews.map((rev) => (
+              <div
+                key={rev.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-100 p-4 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-brand-dark">
+                    {rev.candidateName} · {rev.rating}★ by {rev.employerName}
+                  </p>
+                  {rev.comment && (
+                    <p className="mt-1 text-slate-600">{rev.comment}</p>
+                  )}
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Status: <strong>{rev.status}</strong>
+                    {rev.openReportsCount > 0
+                      ? ` · ${rev.openReportsCount} open report(s)`
+                      : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {rev.status !== "PUBLISHED" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleModerateReview(rev.id, "PUBLISHED")}
+                      className="rounded-lg bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      Publish
+                    </button>
+                  )}
+                  {rev.status !== "HIDDEN" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleModerateReview(rev.id, "HIDDEN")}
+                      className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 font-semibold text-amber-800 hover:bg-amber-100"
+                    >
+                      Hide
+                    </button>
+                  )}
+                  {rev.status !== "REMOVED" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleModerateReview(rev.id, "REMOVED")}
+                      className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-100"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

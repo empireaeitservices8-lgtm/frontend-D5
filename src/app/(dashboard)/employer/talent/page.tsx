@@ -63,7 +63,6 @@ export default function EmployerTalentSearchPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [ratingNote, setRatingNote] = useState("");
 
   const [historyHydrated, setHistoryHydrated] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -191,7 +190,6 @@ export default function EmployerTalentSearchPage() {
       setItems(res.items);
       setTotal(res.total);
       setTotalPages(Math.max(1, res.totalPages || 1));
-      setRatingNote(res.ratingFilterNote || "");
       setJobs(jobsRes.jobs);
       if (jobsRes.jobs.length > 0 && !inviteJobId) {
         setInviteJobId(jobsRes.jobs[0].id);
@@ -589,10 +587,7 @@ export default function EmployerTalentSearchPage() {
             />
             Open to work
           </label>
-          <label
-            className="flex items-center gap-1.5"
-            title={ratingNote || "Requires verified ratings (Phase 6)"}
-          >
+          <label className="flex items-center gap-1.5">
             <input
               type="checkbox"
               checked={minRatingFour}
@@ -603,7 +598,7 @@ export default function EmployerTalentSearchPage() {
               className="h-4 w-4 accent-emerald-700"
             />
             <Star size={13} className="text-amber-500" />
-            4★ & above (Phase 6 ratings)
+            4★ & above
           </label>
           <div className="ml-auto flex items-center gap-3">
             <select
@@ -616,6 +611,7 @@ export default function EmployerTalentSearchPage() {
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none"
             >
               <option value="VERIFIED_FIRST">Sort: Verified First</option>
+              <option value="HIGHEST_RATED">Sort: Highest Rated</option>
               <option value="EXPERIENCE_DESC">Experience: High to Low</option>
               <option value="EXPERIENCE_ASC">Experience: Low to High</option>
               <option value="RECENT">Recently Updated</option>
@@ -722,12 +718,6 @@ export default function EmployerTalentSearchPage() {
         )}
       </div>
 
-      {minRatingFour && ratingNote && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
-          {ratingNote} Uncheck &ldquo;4★ & above&rdquo; to browse all verified professionals.
-        </div>
-      )}
-
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
           <Loader2 size={20} className="mr-2 animate-spin text-brand-secondary" />
@@ -772,6 +762,19 @@ export default function EmployerTalentSearchPage() {
                       <p className="mt-0.5 text-xs text-slate-500">
                         {cand.location}
                         {cand.availability ? ` · ${cand.availability}` : ""}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+                        <Star
+                          size={12}
+                          className={
+                            (cand.reviewCount ?? 0) > 0
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-slate-300"
+                          }
+                        />
+                        {(cand.reviewCount ?? 0) > 0
+                          ? `${Number(cand.rating ?? 0).toFixed(1)} (${cand.reviewCount} reviews)`
+                          : "No reviews yet"}
                       </p>
                     </div>
                     <button
@@ -913,6 +916,10 @@ export default function EmployerTalentSearchPage() {
                         {profileTarget.availability
                           ? ` · ${profileTarget.availability}`
                           : ""}
+                        {" · "}
+                        {(profileTarget.reviewCount ?? 0) > 0
+                          ? `Rating ${Number(profileTarget.rating ?? 0).toFixed(1)}★ (${profileTarget.reviewCount})`
+                          : "No reviews yet"}
                       </p>
                       {(profileTarget.email || profileTarget.phone) && (
                         <p className="mt-1 text-xs text-emerald-700">

@@ -527,5 +527,55 @@ export const adminService = {
     if (params.to) query.set("to", params.to);
     return `${API_URL}/admin/reports?${query.toString()}`;
   },
+
+  async listReviews(params: { status?: string; page?: number } = {}) {
+    const query = new URLSearchParams();
+    if (params.status) query.set("status", params.status);
+    if (params.page) query.set("page", String(params.page));
+    const qs = query.toString();
+    const res = await apiRequest<{
+      items: Array<{
+        id: string;
+        jobSeekerId: string;
+        candidateName: string;
+        employerName: string;
+        rating: number;
+        comment: string;
+        status: string;
+        moderationReason?: string;
+        openReportsCount: number;
+        createdAt: string;
+      }>;
+      total: number;
+      totalPages: number;
+    }>(`/admin/reviews${qs ? `?${qs}` : ""}`);
+    return res.data;
+  },
+
+  async moderateReview(
+    reviewId: string,
+    payload: { status: "PUBLISHED" | "HIDDEN" | "REMOVED"; moderationReason?: string }
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/reviews/${encodeURIComponent(reviewId)}/moderate`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
+
+  async resolveReviewReport(
+    reportId: string,
+    payload: {
+      status: "DISMISSED" | "ACTION_TAKEN";
+      adminNotes?: string;
+      reviewStatus?: "PUBLISHED" | "HIDDEN" | "REMOVED";
+    }
+  ) {
+    const res = await apiRequest<unknown>(
+      `/admin/review-reports/${encodeURIComponent(reportId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+    return res.data;
+  },
 };
 

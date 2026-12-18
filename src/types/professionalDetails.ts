@@ -31,8 +31,17 @@ export interface ProfessionalCertification {
 export interface ProfessionalPortfolio {
   id: string;
   title: string;
+  category?: string;
   description: string;
   url?: string;
+}
+
+export interface ProfessionalRegistrationSummary {
+  id: string;
+  councilName: string;
+  registrationNumber: string;
+  registrationDate?: string;
+  expiryDate?: string;
 }
 
 export interface ProfessionalReview {
@@ -53,11 +62,14 @@ export interface ProfessionalDetailsData {
   specializations: string[];
   preferredLocations: string[];
   preferredJobTypes: string[];
+  registrations?: ProfessionalRegistrationSummary[];
   portfolio: ProfessionalPortfolio[];
   reviews: ProfessionalReview[];
 }
 
 export interface DetailedProfessional
   extends Professional {
+  connectionCount?: number;
+  ratingDistribution?: Record<string, number>;
   details: ProfessionalDetailsData;
 }

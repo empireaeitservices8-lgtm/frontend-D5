@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Star,
   ArrowRight,
+  Sparkles,
 } from "lucide-react";
 
 import type { Professional } from "@/types/professional";
@@ -92,15 +93,26 @@ export default function ProfessionalCard({
 
         </div>
 
-        {professional.isVerified && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
+        <div className="flex flex-col items-end gap-1.5">
+          {professional.isVerified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
 
-            <BadgeCheck size={15} />
+              <BadgeCheck size={15} />
 
-            Verified
+              Verified
 
-          </span>
-        )}
+            </span>
+          )}
+          {professional.isFeatured && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
+
+              <Sparkles size={12} />
+
+              Featured
+
+            </span>
+          )}
+        </div>
 
       </div>
 

@@ -640,6 +640,8 @@ export const employerService = {
         openToWork: boolean;
         isVerified: boolean;
         hasPublicPortfolio?: boolean;
+        rating?: number;
+        reviewCount?: number;
         skills: string[];
         summary: string;
         isSaved: boolean;
@@ -674,6 +676,8 @@ export const employerService = {
       willingToRelocate: boolean;
       isVerified: boolean;
       hasPublicPortfolio: boolean;
+      rating?: number;
+      reviewCount?: number;
       isSaved: boolean;
       summary: string;
       skills: string[];
@@ -838,6 +842,41 @@ export const employerService = {
     expiresInDays?: number;
   }) {
     const res = await apiRequest<unknown>("/employer/invitations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  async listReviews() {
+    const res = await apiRequest<{
+      isVerifiedEmployer: boolean;
+      submittedReviews: Array<{
+        id: string;
+        jobSeekerId: string;
+        candidateName: string;
+        candidateDesignation: string;
+        rating: number;
+        comment: string;
+        status: string;
+        createdAt: string;
+      }>;
+      eligibleCandidates: Array<{
+        jobSeekerId: string;
+        fullName: string;
+        designation: string;
+        jobTitle: string;
+      }>;
+    }>("/employer/reviews");
+    return res.data;
+  },
+
+  async submitReview(payload: {
+    jobSeekerId: string;
+    rating: number;
+    comment?: string;
+  }) {
+    const res = await apiRequest<unknown>("/employer/reviews", {
       method: "POST",
       body: JSON.stringify(payload),
     });

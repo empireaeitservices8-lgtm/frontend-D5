@@ -16,6 +16,7 @@ export interface Professional {
   rating: number;
   reviewCount: number;
   isVerified: boolean;
+  isFeatured?: boolean;
   availability: AvailabilityStatus;
   skills: string[];
   avatarColor: string;
