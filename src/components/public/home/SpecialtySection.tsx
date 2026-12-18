@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 import {
-  Stethoscope,
-  HeartPulse,
+  UserRound,
+  SquarePlus,
   UsersRound,
-  Pill,
-  Microscope,
-  BriefcaseMedical,
+  FileText,
+  Search,
+  Briefcase,
   ArrowUpRight,
   ArrowRight,
 } from "lucide-react";
@@ -16,43 +16,43 @@ const defaultSpecialties = [
     name: "Doctors",
     slug: "doctors",
     description: "Physicians and specialists",
-    icon: Stethoscope,
-    color: "bg-emerald-50 text-emerald-700",
+    icon: UserRound,
+    color: "bg-emerald-700 text-white shadow-sm",
   },
   {
     name: "Nursing",
     slug: "nursing",
     description: "Nurses and care professionals",
-    icon: HeartPulse,
-    color: "bg-blue-50 text-blue-700",
+    icon: SquarePlus,
+    color: "bg-blue-700 text-white shadow-sm",
   },
   {
     name: "Allied Health",
     slug: "allied-health",
     description: "Therapists and healthcare support",
     icon: UsersRound,
-    color: "bg-violet-50 text-violet-700",
+    color: "bg-emerald-700 text-white shadow-sm",
   },
   {
     name: "Pharmacy",
     slug: "pharmacy",
     description: "Pharmacists and pharmacy staff",
-    icon: Pill,
-    color: "bg-amber-50 text-amber-700",
+    icon: FileText,
+    color: "bg-blue-700 text-white shadow-sm",
   },
   {
     name: "Laboratory",
     slug: "laboratory",
     description: "Diagnostics and lab professionals",
-    icon: Microscope,
-    color: "bg-cyan-50 text-cyan-700",
+    icon: Search,
+    color: "bg-emerald-700 text-white shadow-sm",
   },
   {
     name: "Administration",
     slug: "administration",
     description: "Healthcare management roles",
-    icon: BriefcaseMedical,
-    color: "bg-rose-50 text-rose-700",
+    icon: Briefcase,
+    color: "bg-blue-700 text-white shadow-sm",
   },
 ];
 
@@ -64,11 +64,22 @@ export default function SpecialtySection({
   const items =
     dynamicSpecialties.length > 0
       ? dynamicSpecialties.slice(0, 6).map((item, idx) => {
-          const preset = defaultSpecialties[idx % defaultSpecialties.length];
+          const normalizedSlug = item.slug?.trim().toLowerCase();
+          const normalizedName = item.name?.trim().toLowerCase();
+          const matchedPreset = defaultSpecialties.find(
+            (p) =>
+              p.slug === normalizedSlug ||
+              p.name.toLowerCase() === normalizedName
+          );
+          const preset =
+            matchedPreset ||
+            defaultSpecialties[idx % defaultSpecialties.length];
           return {
             name: item.name,
             slug: item.slug,
-            description: `Browse ${item.name} healthcare openings`,
+            description: matchedPreset
+              ? matchedPreset.description
+              : `Browse ${item.name} healthcare openings`,
             icon: preset.icon,
             color: preset.color,
           };
@@ -125,9 +136,9 @@ export default function SpecialtySection({
               >
 
                 <div
-                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl ${specialty.color}`}
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${specialty.color}`}
                 >
-                  <Icon size={27} strokeWidth={1.8} />
+                  <Icon size={24} strokeWidth={2} />
                 </div>
 
                 <div className="flex-1 pr-4">
