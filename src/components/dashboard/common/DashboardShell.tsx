@@ -8,6 +8,7 @@ import DashboardSidebar from "./DashboardSidebar";
 import DashboardHeader from "./DashboardHeader";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { disconnectRealtimeSocket } from "@/lib/socket";
 import type { DashboardNavGroup } from "@/types/dashboard";
 
 interface DashboardShellProps {
@@ -38,6 +39,7 @@ export default function DashboardShell({
     setError("");
 
     try {
+      disconnectRealtimeSocket();
       await logout();
       router.replace("/login");
       router.refresh();

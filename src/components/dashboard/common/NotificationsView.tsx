@@ -14,6 +14,7 @@ import {
   notificationService,
   type NotificationItem,
 } from "@/services/notificationService";
+import { getOrCreateRealtimeSocket } from "@/lib/socket";
 
 export default function NotificationsView() {
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -66,8 +67,27 @@ export default function NotificationsView() {
         if (active) setLoading(false);
       }
     })();
+
+    const socket = getOrCreateRealtimeSocket();
+    const onNewNotification = (item: NotificationItem) => {
+      if (!active || !item?.id) return;
+      setItems((prev) => {
+        if (prev.some((existing) => existing.id === item.id)) return prev;
+        return [item, ...prev];
+      });
+    };
+    const onUnreadCount = (payload: { unreadCount?: number }) => {
+      if (active && typeof payload?.unreadCount === "number") {
+        setUnreadCount(payload.unreadCount);
+      }
+    };
+    socket.on("notification:new", onNewNotification);
+    socket.on("notification:unread_count", onUnreadCount);
+
     return () => {
       active = false;
+      socket.off("notification:new", onNewNotification);
+      socket.off("notification:unread_count", onUnreadCount);
     };
   }, [unreadOnly]);
 

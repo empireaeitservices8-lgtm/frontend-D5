@@ -8,6 +8,7 @@ export type MessageSender =
 
 export interface ConversationParticipant {
   id: string;
+  userId?: string;
   name: string;
   initials: string;
   designation: string;
@@ -15,6 +16,15 @@ export interface ConversationParticipant {
   profileImage?: string;
   type: ConversationType;
   isVerified: boolean;
+  isOnline?: boolean;
+  lastSeenAt?: string;
+}
+
+export interface MessageAttachment {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  isImage: boolean;
 }
 
 export interface ChatMessage {
@@ -22,6 +32,7 @@ export interface ChatMessage {
   conversationId: string;
   sender: MessageSender;
   content: string;
+  attachment?: MessageAttachment;
   createdAt: string;
   readAt?: string;
 }
@@ -48,6 +59,8 @@ export interface Conversation {
 export interface SendMessagePayload {
   conversationId: string;
   content: string;
+  clientMessageId?: string;
+  attachment?: File | null;
 }
 
 export interface CreateConversationPayload {

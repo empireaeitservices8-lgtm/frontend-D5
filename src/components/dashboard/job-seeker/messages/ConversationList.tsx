@@ -23,6 +23,7 @@ interface ConversationListProps {
   onSelect: (conversationId: string) => void;
   onMarkAllAsRead: () => void;
   scope?: "job-seeker" | "employer";
+  typingMap?: Record<string, boolean>;
 }
 
 const jobSeekerFilters: {
@@ -79,6 +80,7 @@ export default function ConversationList({
   onSelect,
   onMarkAllAsRead,
   scope = "job-seeker",
+  typingMap = {},
 }: ConversationListProps) {
   const filters = scope === "employer" ? employerFilters : jobSeekerFilters;
   const [search, setSearch] = useState("");
@@ -214,8 +216,14 @@ export default function ConversationList({
                 }`}
               >
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-brand-primary">
+                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-brand-primary">
                   {participant.initials}
+                  {participant.isOnline && (
+                    <span
+                      title="Online"
+                      className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white"
+                    />
+                  )}
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -251,17 +259,23 @@ export default function ConversationList({
 
                     <p
                       className={`flex-1 truncate text-xs ${
-                        conversation.unreadCount > 0
-                          ? "font-semibold text-slate-700"
-                          : "text-slate-500"
+                        typingMap[conversation.id]
+                          ? "font-medium italic text-emerald-700"
+                          : conversation.unreadCount > 0
+                            ? "font-semibold text-slate-700"
+                            : "text-slate-500"
                       }`}
                     >
-                      {lastMessage?.sender === "SELF"
-                        ? "You: "
-                        : ""}
-
-                      {lastMessage?.content ||
-                        "Start a conversation"}
+                      {typingMap[conversation.id]
+                        ? "Typing..."
+                        : lastMessage
+                          ? `${lastMessage.sender === "SELF" ? "You: " : ""}${
+                              lastMessage.content ||
+                              (lastMessage.attachment
+                                ? `Attachment: ${lastMessage.attachment.fileName}`
+                                : "")
+                            }`
+                          : "Start a conversation"}
                     </p>
 
                     {conversation.unreadCount > 0 && (

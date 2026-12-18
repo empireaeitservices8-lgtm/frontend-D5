@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { apiRequest, API_URL, ApiError } from "@/lib/api";
 
 import type {
   Conversation,
@@ -159,23 +159,91 @@ export const messageService = {
     );
   },
 
-  // Send message
+  // Send message (text JSON or multipart attachment with upload progress)
 
   sendMessage(
     payload: SendMessagePayload,
-    scope: MessageScope = "job-seeker"
+    scope: MessageScope = "job-seeker",
+    onProgress?: (percent: number) => void
   ) {
-    return apiRequest<ChatMessage>(
-      `/${scope}/conversations/${encodeURIComponent(
-        payload.conversationId
-      )}/messages`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          content: payload.content,
-        }),
+    const endpoint = `/${scope}/conversations/${encodeURIComponent(
+      payload.conversationId
+    )}/messages`;
+
+    if (payload.attachment) {
+      const formData = new FormData();
+      if (payload.content.trim()) {
+        formData.append("content", payload.content.trim());
       }
-    );
+      if (payload.clientMessageId) {
+        formData.append("clientMessageId", payload.clientMessageId);
+      }
+      formData.append("attachment", payload.attachment);
+
+      return new Promise<{ success: boolean; message: string; data: ChatMessage }>(
+        (resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", `${API_URL}${endpoint}`);
+          xhr.withCredentials = true;
+
+          xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable && onProgress) {
+              const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+              onProgress(pct);
+            }
+          };
+
+          xhr.onload = () => {
+            try {
+              const parsed = JSON.parse(xhr.responseText || "{}");
+              if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(parsed);
+              } else {
+                reject(
+                  new ApiError(
+                    parsed?.message || "Failed to upload attachment.",
+                    xhr.status
+                  )
+                );
+              }
+            } catch {
+              reject(new ApiError("Invalid upload response from server.", xhr.status));
+            }
+          };
+
+          xhr.onerror = () => {
+            reject(
+              new ApiError("Network error while uploading attachment.", 0)
+            );
+          };
+
+          xhr.send(formData);
+        }
+      );
+    }
+
+    return apiRequest<ChatMessage>(endpoint, {
+      method: "POST",
+      body: JSON.stringify({
+        content: payload.content,
+        ...(payload.clientMessageId
+          ? { clientMessageId: payload.clientMessageId }
+          : {}),
+      }),
+    });
+  },
+
+  getAttachmentUrl(
+    conversationId: string,
+    messageId: string,
+    scope: MessageScope = "job-seeker",
+    inline = false
+  ) {
+    return `${API_URL}/${scope}/conversations/${encodeURIComponent(
+      conversationId
+    )}/messages/${encodeURIComponent(messageId)}/attachment${
+      inline ? "?inline=true" : ""
+    }`;
   },
 
   // Mark conversation as read

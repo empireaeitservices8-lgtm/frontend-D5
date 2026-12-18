@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { notificationService } from "@/services/notificationService";
+import { getOrCreateRealtimeSocket } from "@/lib/socket";
 import type { AuthUser } from "@/types/auth";
 import type { DashboardNavGroup } from "@/types/dashboard";
 
@@ -50,8 +51,18 @@ export default function DashboardHeader({
         if (active) setUnreadCount(count);
       })
       .catch(() => {});
+
+    const socket = getOrCreateRealtimeSocket();
+    const onUnreadCount = (payload: { unreadCount?: number }) => {
+      if (active && typeof payload?.unreadCount === "number") {
+        setUnreadCount(payload.unreadCount);
+      }
+    };
+    socket.on("notification:unread_count", onUnreadCount);
+
     return () => {
       active = false;
+      socket.off("notification:unread_count", onUnreadCount);
     };
   }, [user.id, pathname]);
 

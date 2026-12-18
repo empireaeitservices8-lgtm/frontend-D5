@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -19,6 +20,9 @@ import {
   UserCheck,
   X,
   AlertCircle,
+  Wifi,
+  WifiOff,
+  RefreshCw,
 } from "lucide-react";
 
 import {
@@ -27,7 +31,13 @@ import {
   type ShortlistedCandidateMessageOption,
 } from "@/services/messageService";
 import { ApiError } from "@/lib/api";
+import {
+  getOrCreateRealtimeSocket,
+  subscribeSocketState,
+  type SocketConnectionState,
+} from "@/lib/socket";
 import type {
+  ChatMessage,
   Conversation,
   MessageSummary,
   UserReportReason,
@@ -54,30 +64,42 @@ export default function MessagesDashboard({
     unreadMessages: 0,
   });
   const [initialized, setInitialized] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [socketState, setSocketState] =
+    useState<SocketConnectionState>("disconnected");
+  const [typingMap, setTypingMap] = useState<Record<string, boolean>>({});
+  const typingTimeoutsRef = useRef<Record<string, number>>({});
 
   const loadConversations = useCallback(async () => {
     try {
+      setLoadError("");
       const [convRes, summaryRes] = await Promise.all([
         messageService.getConversations({ limit: 50 }, scope),
         messageService.getSummary(scope),
       ]);
       setConversations(convRes.data.items);
       setSummary(summaryRes.data);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Unable to load conversations."
+      );
     } finally {
       setInitialized(true);
     }
   }, [scope]);
 
+  // Keep polling as reliable fallback (slow when Socket.IO is connected, faster when offline)
   useEffect(() => {
     const id = window.setTimeout(() => void loadConversations(), 0);
+    const pollMs = socketState === "connected" ? 25000 : 6000;
     const interval = window.setInterval(() => {
       void loadConversations();
-    }, 8000);
+    }, pollMs);
     return () => {
       window.clearTimeout(id);
       window.clearInterval(interval);
     };
-  }, [loadConversations]);
+  }, [loadConversations, socketState]);
 
   const [selectedId, setSelectedId] =
     useState<string | null>(
@@ -110,10 +132,6 @@ export default function MessagesDashboard({
   const activeUnreadCount =
     activeConversation?.unreadCount || 0;
 
-  const basePath = preview
-    ? "/dev-preview/job-seeker"
-    : `/${scope}`;
-
   const markAsRead = useCallback(
     async (conversationId: string) => {
       try {
@@ -130,21 +148,242 @@ export default function MessagesDashboard({
     [scope]
   );
 
+  // Real-time Socket.IO subscription for live messages, typing, presence & read receipts
+  useEffect(() => {
+    if (preview) return;
+    const unsubState = subscribeSocketState(setSocketState);
+    const socket = getOrCreateRealtimeSocket();
+
+    const onNewMessage = (payload: {
+      conversationId?: string;
+      message?: ChatMessage;
+    }) => {
+      const convId = payload?.conversationId;
+      const msg = payload?.message;
+      if (!convId || !msg) return;
+
+      let matchedExisting = false;
+      setConversations((prev) =>
+        prev.map((conv) => {
+          if (conv.id !== convId) return conv;
+          matchedExisting = true;
+          if (conv.messages.some((m) => m.id === msg.id)) {
+            return conv;
+          }
+          const shouldIncrementUnread =
+            msg.sender === "OTHER" && activeId !== convId;
+          return {
+            ...conv,
+            messages: [...conv.messages, msg],
+            unreadCount: shouldIncrementUnread
+              ? conv.unreadCount + 1
+              : conv.unreadCount,
+            updatedAt: msg.createdAt,
+          };
+        })
+      );
+
+      if (!matchedExisting) {
+        void loadConversations();
+      } else if (msg.sender === "OTHER" && activeId === convId) {
+        void markAsRead(convId);
+      }
+    };
+
+    const onConversationUpdated = () => {
+      void messageService
+        .getSummary(scope)
+        .then((res) => setSummary(res.data))
+        .catch(() => {});
+    };
+
+    const onReadReceipt = (payload: {
+      conversationId?: string;
+      readAt?: string;
+    }) => {
+      if (!payload?.conversationId || !payload?.readAt) return;
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.id === payload.conversationId
+            ? {
+                ...conv,
+                messages: conv.messages.map((m) =>
+                  m.sender === "SELF" && !m.readAt
+                    ? { ...m, readAt: payload.readAt }
+                    : m
+                ),
+              }
+            : conv
+        )
+      );
+    };
+
+    const onPresenceUpdate = (payload: {
+      userId?: string;
+      isOnline?: boolean;
+      lastSeenAt?: string;
+    }) => {
+      if (!payload?.userId) return;
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.participant.userId === payload.userId
+            ? {
+                ...conv,
+                participant: {
+                  ...conv.participant,
+                  isOnline: Boolean(payload.isOnline),
+                  lastSeenAt:
+                    payload.lastSeenAt ?? conv.participant.lastSeenAt,
+                },
+              }
+            : conv
+        )
+      );
+    };
+
+    const onTypingUpdate = (payload: {
+      conversationId?: string;
+      isTyping?: boolean;
+    }) => {
+      const convId = payload?.conversationId;
+      if (!convId) return;
+      if (typingTimeoutsRef.current[convId]) {
+        window.clearTimeout(typingTimeoutsRef.current[convId]);
+      }
+      setTypingMap((prev) => ({
+        ...prev,
+        [convId]: Boolean(payload.isTyping),
+      }));
+      if (payload.isTyping) {
+        typingTimeoutsRef.current[convId] = window.setTimeout(() => {
+          setTypingMap((prev) => ({ ...prev, [convId]: false }));
+        }, 4500);
+      }
+    };
+
+    socket.on("message:new", onNewMessage);
+    socket.on("conversation:updated", onConversationUpdated);
+    socket.on("conversation:read_receipt", onReadReceipt);
+    socket.on("presence:update", onPresenceUpdate);
+    socket.on("typing:update", onTypingUpdate);
+
+    return () => {
+      unsubState();
+      socket.off("message:new", onNewMessage);
+      socket.off("conversation:updated", onConversationUpdated);
+      socket.off("conversation:read_receipt", onReadReceipt);
+      socket.off("presence:update", onPresenceUpdate);
+      socket.off("typing:update", onTypingUpdate);
+      Object.values(typingTimeoutsRef.current).forEach((t) =>
+        window.clearTimeout(t)
+      );
+    };
+  }, [preview, activeId, scope, loadConversations, markAsRead]);
+
+  useEffect(() => {
+    if (preview || !activeId) return;
+    const socket = getOrCreateRealtimeSocket();
+    socket.emit("conversation:join", { conversationId: activeId });
+    return () => {
+      socket.emit("conversation:leave", { conversationId: activeId });
+    };
+  }, [preview, activeId]);
+
+  const basePath = preview
+    ? "/dev-preview/job-seeker"
+    : `/${scope}`;
+
   async function markAllAsRead() {
     await messageService.markAllAsRead(scope);
     await loadConversations();
   }
 
-  async function handleSend(content: string) {
+  async function handleSend(payload: {
+    content: string;
+    attachment?: File | null;
+    clientMessageId: string;
+    onProgress?: (pct: number) => void;
+  }) {
     if (!activeConversation) return;
-    await messageService.sendMessage(
+    const convId = activeConversation.id;
+
+    // Use Socket.IO ACK when connected & text-only; fall back cleanly to REST API
+    if (!payload.attachment && !preview && socketState === "connected") {
+      const socket = getOrCreateRealtimeSocket();
+      const ack = await new Promise<{
+        ok: boolean;
+        data?: ChatMessage;
+        error?: string;
+      }>((resolve) => {
+        const timer = window.setTimeout(
+          () => resolve({ ok: false, error: "timeout" }),
+          5000
+        );
+        socket.emit(
+          "message:send",
+          {
+            conversationId: convId,
+            content: payload.content,
+            clientMessageId: payload.clientMessageId,
+          },
+          (res: { ok: boolean; data?: ChatMessage; error?: string }) => {
+            window.clearTimeout(timer);
+            resolve(res);
+          }
+        );
+      });
+
+      if (ack.ok && ack.data) {
+        const saved = ack.data;
+        setConversations((prev) =>
+          prev.map((conv) =>
+            conv.id === convId && !conv.messages.some((m) => m.id === saved.id)
+              ? {
+                  ...conv,
+                  messages: [...conv.messages, saved],
+                  updatedAt: saved.createdAt,
+                }
+              : conv
+          )
+        );
+        return;
+      }
+      if (ack.error && ack.error !== "timeout") {
+        throw new Error(ack.error);
+      }
+    }
+
+    const res = await messageService.sendMessage(
       {
-        conversationId: activeConversation.id,
-        content,
+        conversationId: convId,
+        content: payload.content,
+        attachment: payload.attachment,
+        clientMessageId: payload.clientMessageId,
       },
-      scope
+      scope,
+      payload.onProgress
+    );
+    const saved = res.data;
+    setConversations((prev) =>
+      prev.map((conv) =>
+        conv.id === convId && !conv.messages.some((m) => m.id === saved.id)
+          ? {
+              ...conv,
+              messages: [...conv.messages, saved],
+              updatedAt: saved.createdAt,
+            }
+          : conv
+      )
     );
     await loadConversations();
+  }
+
+  function handleTypingChange(isTyping: boolean) {
+    if (preview || !activeConversation || socketState !== "connected") return;
+    const socket = getOrCreateRealtimeSocket();
+    socket.emit(isTyping ? "typing:start" : "typing:stop", {
+      conversationId: activeConversation.id,
+    });
   }
 
   async function handleBlockToggle(currentlyBlocked: boolean) {
@@ -294,6 +533,29 @@ export default function MessagesDashboard({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {!preview && (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${
+                socketState === "connected"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-amber-50 text-amber-800"
+              }`}
+            >
+              {socketState === "connected" ? (
+                <>
+                  <Wifi size={14} />
+                  Live
+                </>
+              ) : (
+                <>
+                  <WifiOff size={14} />
+                  {socketState === "reconnecting"
+                    ? "Reconnecting..."
+                    : "Polling Fallback"}
+                </>
+              )}
+            </span>
+          )}
           {scope === "employer" && (
             <button
               type="button"
@@ -439,6 +701,20 @@ export default function MessagesDashboard({
         </div>
       )}
 
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void loadConversations()}
+            className="inline-flex items-center gap-1 font-semibold underline"
+          >
+            <RefreshCw size={13} />
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Message Statistics */}
 
       <section className="grid gap-4 sm:grid-cols-3">
@@ -510,6 +786,7 @@ export default function MessagesDashboard({
                 onSelect={selectConversation}
                 onMarkAllAsRead={markAllAsRead}
                 scope={scope}
+                typingMap={typingMap}
               />
 
             </div>
@@ -528,13 +805,14 @@ export default function MessagesDashboard({
                 <ChatWindow
                   key={activeConversation.id}
                   conversation={activeConversation}
+                  scope={scope}
                   canSend={true}
+                  isPeerTyping={Boolean(typingMap[activeConversation.id])}
+                  onTypingChange={handleTypingChange}
                   onBack={() =>
                     setMobileChatOpen(false)
                   }
-                  onSend={(content) => {
-                    void handleSend(content);
-                  }}
+                  onSend={handleSend}
                   onBlockToggle={
                     preview ? undefined : handleBlockToggle
                   }
