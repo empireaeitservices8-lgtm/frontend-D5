@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ShieldCheck,
   Download,
+  Eye,
   CheckCircle2,
   XCircle,
   Clock,
@@ -11,6 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { adminService } from "@/services/adminService";
+import { PrivateDocumentPreviewModal } from "@/components/dashboard/common/PrivateDocumentPreviewModal";
 
 type OrgDoc = Awaited<
   ReturnType<typeof adminService.listEmployerVerifications>
@@ -23,8 +25,20 @@ export default function AdminEmployerVerificationPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<OrgDoc | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewMimeType, setPreviewMimeType] = useState<string>("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebouncedSearch(search), 350);
@@ -87,16 +101,60 @@ export default function AdminEmployerVerificationPage() {
     }
   }
 
+  function closePreviewModal() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewItem(null);
+    setPreviewUrl(null);
+    setPreviewMimeType("");
+    setPreviewError("");
+    setPreviewLoading(false);
+  }
+
+  async function handleViewDocument(item: OrgDoc) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewItem(item);
+    setPreviewUrl(null);
+    setPreviewMimeType(item.mimeType || "");
+    setPreviewError("");
+    setPreviewLoading(true);
+    try {
+      const blob = await adminService.downloadEmployerDoc(item.id, {
+        preview: true,
+      });
+      const resolvedMime =
+        blob.type || item.mimeType || "application/octet-stream";
+      setPreviewMimeType(resolvedMime);
+      setPreviewUrl(URL.createObjectURL(blob));
+    } catch (err) {
+      setPreviewError(
+        err instanceof Error
+          ? err.message
+          : "Employer verification document is unavailable. Please request the employer to re-upload the document."
+      );
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
   async function handleDownload(item: OrgDoc) {
+    setDownloadingId(item.id);
+    setError("");
     try {
       const blob = await adminService.downloadEmployerDoc(item.id);
       const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = item.fileName || "employer-verification-document";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to preview document."
+        err instanceof Error ? err.message : "Unable to download document."
       );
+    } finally {
+      setDownloadingId(null);
     }
   }
 
@@ -195,11 +253,25 @@ export default function AdminEmployerVerificationPage() {
               <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                 <button
                   type="button"
-                  onClick={() => void handleDownload(item)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  disabled={previewLoading && previewItem?.id === item.id}
+                  onClick={() => void handleViewDocument(item)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 >
-                  <Download size={13} />
+                  <Eye size={13} />
                   View Document
+                </button>
+                <button
+                  type="button"
+                  disabled={downloadingId === item.id}
+                  onClick={() => void handleDownload(item)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {downloadingId === item.id ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <Download size={13} />
+                  )}
+                  Download
                 </button>
                 <button
                   type="button"
@@ -232,6 +304,20 @@ export default function AdminEmployerVerificationPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {previewItem && (
+        <PrivateDocumentPreviewModal
+          title={previewItem.title}
+          subtitle={`${previewItem.employer.organizationName} • ${previewItem.fileName}`}
+          previewUrl={previewUrl}
+          mimeType={previewMimeType}
+          loading={previewLoading}
+          error={previewError}
+          downloading={downloadingId === previewItem.id}
+          onDownload={() => void handleDownload(previewItem)}
+          onClose={closePreviewModal}
+        />
       )}
     </div>
   );

@@ -923,6 +923,32 @@ export const employerService = {
     return res.data;
   },
 
+  async resubmitVerificationDoc(
+    id: string,
+    payload: {
+      documentType: string;
+      title: string;
+      registrationNumber?: string;
+      file: File;
+    }
+  ) {
+    const fd = new FormData();
+    fd.append("documentType", payload.documentType);
+    fd.append("title", payload.title);
+    if (payload.registrationNumber) {
+      fd.append("registrationNumber", payload.registrationNumber);
+    }
+    fd.append("document", payload.file);
+    const res = await apiRequest<unknown>(
+      `/employer/verification/${encodeURIComponent(id)}/resubmit`,
+      {
+        method: "PATCH",
+        body: fd,
+      }
+    );
+    return res.data;
+  },
+
   async deleteVerificationDoc(id: string) {
     await apiRequest<null>(
       `/employer/verification/${encodeURIComponent(id)}`,

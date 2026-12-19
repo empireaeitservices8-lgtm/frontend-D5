@@ -288,9 +288,10 @@ export const adminService = {
     );
   },
 
-  async downloadEmployerDoc(id: string) {
+  async downloadEmployerDoc(id: string, options?: { preview?: boolean }) {
+    const qs = options?.preview ? "?preview=true" : "";
     return apiDownloadBlob(
-      `/admin/employer-verifications/${encodeURIComponent(id)}/download`,
+      `/admin/employer-verifications/${encodeURIComponent(id)}/download${qs}`,
       "Unable to download document"
     );
   },

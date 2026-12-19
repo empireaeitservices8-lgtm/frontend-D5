@@ -37,6 +37,7 @@ export default function EmployerVerificationPage() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [resubmittingId, setResubmittingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -100,6 +101,37 @@ export default function EmployerVerificationPage() {
       setError(
         err instanceof Error ? err.message : "Unable to delete document."
       );
+    }
+  }
+
+  async function handleResubmit(
+    doc: {
+      id: string;
+      documentType: string;
+      title: string;
+      registrationNumber: string;
+    },
+    replacementFile: File | null
+  ) {
+    if (!replacementFile || resubmittingId) return;
+    setResubmittingId(doc.id);
+    setError("");
+    setMessage("");
+    try {
+      await employerService.resubmitVerificationDoc(doc.id, {
+        documentType: doc.documentType,
+        title: doc.title,
+        registrationNumber: doc.registrationNumber || undefined,
+        file: replacementFile,
+      });
+      await loadDocs();
+      setMessage(`Document "${doc.title}" re-uploaded for fresh admin verification.`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to re-upload document."
+      );
+    } finally {
+      setResubmittingId(null);
     }
   }
 
@@ -277,15 +309,31 @@ export default function EmployerVerificationPage() {
                     <Download size={14} />
                     {doc.fileName}
                   </button>
-                  {(doc.status === "PENDING" || doc.status === "REJECTED") && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(doc.id)}
-                      className="rounded-lg p-1.5 text-red-500 hover:bg-red-50"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <label className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                      {resubmittingId === doc.id ? "Uploading..." : "Re-upload"}
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        className="sr-only"
+                        disabled={resubmittingId === doc.id}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] ?? null;
+                          e.target.value = "";
+                          void handleResubmit(doc, f);
+                        }}
+                      />
+                    </label>
+                    {(doc.status === "PENDING" || doc.status === "REJECTED") && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(doc.id)}
+                        className="rounded-lg p-1.5 text-red-500 hover:bg-red-50"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
