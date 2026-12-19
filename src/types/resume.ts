@@ -6,6 +6,8 @@ export interface Resume {
   fileSize: number;
   mimeType: string;
   fileUrl: string;
+  fileAvailable?: boolean;
+  availabilityStatus?: "AVAILABLE" | "MISSING" | "TEMPORARY_ERROR";
   isDefault: boolean;
   uploadedAt: string;
   updatedAt: string;

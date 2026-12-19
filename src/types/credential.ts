@@ -27,6 +27,8 @@ export interface Credential {
   fileSize: number;
   mimeType: string;
   fileUrl: string;
+  fileAvailable?: boolean;
+  availabilityStatus?: "AVAILABLE" | "MISSING" | "TEMPORARY_ERROR";
   status: VerificationStatus;
   rejectionReason?: string;
   submittedAt: string;

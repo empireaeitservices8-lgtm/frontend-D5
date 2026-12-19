@@ -54,6 +54,7 @@ export default function ApplyJobModal({
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loadingResumes, setLoadingResumes] = useState(true);
   const [resumesLoadFailed, setResumesLoadFailed] = useState(false);
+  const [storageCheckReloadKey, setStorageCheckReloadKey] = useState(0);
   const [selectedResumeId, setSelectedResumeId] = useState("");
   const [uploadingInline, setUploadingInline] = useState(false);
   const [inlineResumeFile, setInlineResumeFile] = useState<File | null>(null);
@@ -80,7 +81,10 @@ export default function ApplyJobModal({
         if (!active) return;
         setResumes(res.data);
         setResumesLoadFailed(false);
-        const def = res.data.find((r) => r.isDefault) ?? res.data[0];
+        const def =
+          res.data.find((r) => r.isDefault && r.fileAvailable !== false) ??
+          res.data.find((r) => r.fileAvailable !== false) ??
+          res.data[0];
         if (def) setSelectedResumeId(def.id);
         if (credRes?.data?.credentials) {
           setCredentials(credRes.data.credentials);
@@ -88,6 +92,7 @@ export default function ApplyJobModal({
             .filter(
               (c) =>
                 c.status === "VERIFIED" &&
+                c.fileAvailable !== false &&
                 (!c.expiryDate || new Date(c.expiryDate).getTime() >= Date.now())
             )
             .map((c) => c.id);
@@ -107,7 +112,7 @@ export default function ApplyJobModal({
     return () => {
       active = false;
     };
-  }, []);
+  }, [storageCheckReloadKey]);
 
   async function handleInlineUpload() {
     if (!inlineResumeFile || uploadingInline) return;
@@ -132,10 +137,16 @@ export default function ApplyJobModal({
         inlineResumeFile,
         cleanName
       );
-      setResumes((prev) => [uploadedRes.data, ...prev]);
-      setSelectedResumeId(uploadedRes.data.id);
+      const uploaded: Resume = {
+        ...uploadedRes.data,
+        fileAvailable: true,
+        availabilityStatus: "AVAILABLE",
+      };
+      setResumes((prev) => [uploaded, ...prev]);
+      setSelectedResumeId(uploaded.id);
       setInlineResumeFile(null);
       setInlineResumeName("");
+      setError("");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to upload resume."
@@ -146,6 +157,10 @@ export default function ApplyJobModal({
   }
 
   const selectedResume = resumes.find((r) => r.id === selectedResumeId);
+  const selectedResumeUnavailable = selectedResume?.fileAvailable === false;
+  const hasTemporaryStorageWarning =
+    selectedResume?.availabilityStatus === "TEMPORARY_ERROR" ||
+    credentials.some((c) => c.availabilityStatus === "TEMPORARY_ERROR");
   const requiresVerifiedCredential =
     Array.isArray(job.requiredCertifications) &&
     job.requiredCertifications.length > 0;
@@ -189,13 +204,27 @@ export default function ApplyJobModal({
       return;
     }
 
+    if (selectedResumeUnavailable) {
+      setError(
+        "Selected resume file is missing or unavailable on the server. Please select an available resume or upload a new PDF below."
+      );
+      return;
+    }
+
     if (requiresVerifiedCredential) {
       const selectedDocs = credentials.filter((c) =>
         selectedCredentialIds.includes(c.id)
       );
-      if (!selectedDocs.some((c) => c.status === "VERIFIED" && !isCredentialExpired(c))) {
+      if (
+        !selectedDocs.some(
+          (c) =>
+            c.status === "VERIFIED" &&
+            !isCredentialExpired(c) &&
+            c.fileAvailable !== false
+        )
+      ) {
         setError(
-          "This job requires at least one verified, active professional licence or credential."
+          "This job requires at least one verified, active, and available professional licence or credential."
         );
         return;
       }
@@ -335,33 +364,75 @@ export default function ApplyJobModal({
                     <option key={resume.id} value={resume.id}>
                       {resume.name}
                       {resume.isDefault ? " (Default)" : ""}
+                      {resume.fileAvailable === false ? " — File Unavailable (Re-upload required)" : ""}
                     </option>
                   ))}
                 </select>
 
                 {selectedResume && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
-                      <FileText size={23} />
-                    </div>
+                  selectedResume.fileAvailable === false ? (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
+                        <AlertCircle size={23} />
+                      </div>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-brand-dark">
-                        {selectedResume.name}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-500">
-                        {selectedResume.fileName}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        PDF · {formatFileSize(selectedResume.fileSize)}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-amber-900">
+                          {selectedResume.name} (File Unavailable)
+                        </p>
+                        <p className="mt-1 truncate text-xs text-amber-800">
+                          {selectedResume.fileName} · File missing on server. Please select another resume or upload a new PDF below.
+                        </p>
+                      </div>
                     </div>
+                  ) : selectedResume.availabilityStatus === "TEMPORARY_ERROR" ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <AlertCircle size={20} className="shrink-0 text-amber-600" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-amber-900">
+                            {selectedResume.name} (Storage Check Delayed)
+                          </p>
+                          <p className="mt-1 text-xs text-amber-800">
+                            Temporary storage verification issue encountered. Please retry checking availability or submit to verify.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLoadingResumes(true);
+                          setStorageCheckReloadKey((k) => k + 1);
+                        }}
+                        className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+                        <FileText size={23} />
+                      </div>
 
-                    <CheckCircle2
-                      size={20}
-                      className="shrink-0 text-emerald-600"
-                    />
-                  </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-brand-dark">
+                          {selectedResume.name}
+                        </p>
+                        <p className="mt-1 truncate text-xs text-slate-500">
+                          {selectedResume.fileName}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          PDF · {formatFileSize(selectedResume.fileSize)}
+                        </p>
+                      </div>
+
+                      <CheckCircle2
+                        size={20}
+                        className="shrink-0 text-emerald-600"
+                      />
+                    </div>
+                  )
                 )}
               </div>
             ) : (
@@ -479,7 +550,9 @@ export default function ApplyJobModal({
               <div className="mt-3 space-y-2">
                 {credentials.map((cred) => {
                   const expired = isCredentialExpired(cred);
-                  const ineligible = cred.status === "REJECTED" || expired;
+                  const missingFile = cred.fileAvailable === false;
+                  const tempStorageErr = cred.availabilityStatus === "TEMPORARY_ERROR";
+                  const ineligible = cred.status === "REJECTED" || expired || missingFile;
                   const checked = selectedCredentialIds.includes(cred.id);
                   return (
                     <label
@@ -506,14 +579,22 @@ export default function ApplyJobModal({
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              cred.status === "VERIFIED" && !expired
-                                ? "bg-emerald-100 text-emerald-800"
-                                : cred.status === "REJECTED" || expired
-                                  ? "bg-red-100 text-red-700"
-                                  : "bg-amber-100 text-amber-700"
+                              missingFile
+                                ? "bg-red-100 text-red-700"
+                                : cred.status === "VERIFIED" && !expired
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : cred.status === "REJECTED" || expired
+                                    ? "bg-red-100 text-red-700"
+                                    : "bg-amber-100 text-amber-700"
                             }`}
                           >
-                            {expired ? "EXPIRED" : cred.status.replaceAll("_", " ")}
+                            {missingFile
+                              ? "FILE UNAVAILABLE"
+                              : tempStorageErr
+                                ? "RETRY CHECK"
+                                : expired
+                                  ? "EXPIRED"
+                                  : cred.status.replaceAll("_", " ")}
                           </span>
                         </div>
                         <p className="mt-0.5 text-slate-500">
@@ -524,6 +605,25 @@ export default function ApplyJobModal({
                     </label>
                   );
                 })}
+              </div>
+            )}
+
+            {hasTemporaryStorageWarning && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <span>
+                  Temporary file storage verification issue encountered. Please retry checking availability — you do not need to re-upload valid documents.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoadingResumes(true);
+                    setLoadingCredentials(true);
+                    setStorageCheckReloadKey((k) => k + 1);
+                  }}
+                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  Retry
+                </button>
               </div>
             )}
           </section>
@@ -591,7 +691,7 @@ export default function ApplyJobModal({
 
           <button
             type="submit"
-            disabled={submitting || !confirmed}
+            disabled={submitting || !confirmed || selectedResumeUnavailable}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? (
