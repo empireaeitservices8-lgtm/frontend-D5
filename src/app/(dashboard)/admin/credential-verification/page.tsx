@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ShieldCheck,
   Download,
+  Eye,
+  X,
   CheckCircle2,
   XCircle,
   Clock,
@@ -23,8 +25,20 @@ export default function AdminCredentialVerificationPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<CredItem | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewMimeType, setPreviewMimeType] = useState<string>("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebouncedSearch(search), 350);
@@ -82,16 +96,64 @@ export default function AdminCredentialVerificationPage() {
     }
   }
 
+  function closePreviewModal() {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewItem(null);
+    setPreviewUrl(null);
+    setPreviewMimeType("");
+    setPreviewError("");
+    setPreviewLoading(false);
+  }
+
+  async function handleViewDocument(item: CredItem) {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewItem(item);
+    setPreviewUrl(null);
+    setPreviewMimeType(item.mimeType || "");
+    setPreviewError("");
+    setPreviewLoading(true);
+    try {
+      const blob = await adminService.downloadCredential(item.id, {
+        preview: true,
+      });
+      const resolvedMime = blob.type || item.mimeType || "application/octet-stream";
+      const objectUrl = URL.createObjectURL(blob);
+      setPreviewMimeType(resolvedMime);
+      setPreviewUrl(objectUrl);
+    } catch (err) {
+      setPreviewError(
+        err instanceof Error
+          ? err.message
+          : "Credential document is unavailable on the server."
+      );
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
   async function handleDownload(item: CredItem) {
+    setDownloadingId(item.id);
+    setError("");
     try {
       const blob = await adminService.downloadCredential(item.id);
       const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = item.fileName || "credential-document";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to preview document."
+        err instanceof Error ? err.message : "Unable to download document."
       );
+    } finally {
+      setDownloadingId(null);
     }
   }
 
@@ -193,11 +255,25 @@ export default function AdminCredentialVerificationPage() {
               <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                 <button
                   type="button"
-                  onClick={() => void handleDownload(item)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  disabled={previewLoading && previewItem?.id === item.id}
+                  onClick={() => void handleViewDocument(item)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 >
-                  <Download size={13} />
+                  <Eye size={13} />
                   View Document
+                </button>
+                <button
+                  type="button"
+                  disabled={downloadingId === item.id}
+                  onClick={() => void handleDownload(item)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {downloadingId === item.id ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <Download size={13} />
+                  )}
+                  Download
                 </button>
                 <button
                   type="button"
@@ -229,6 +305,85 @@ export default function AdminCredentialVerificationPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewItem.title}`}
+        >
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+              <div className="min-w-0">
+                <h3 className="truncate text-base font-semibold text-brand-dark">
+                  {previewItem.title}
+                </h3>
+                <p className="truncate text-xs text-slate-500">
+                  {previewItem.jobSeeker.fullName} • {previewItem.fileName}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={previewLoading || downloadingId === previewItem.id}
+                  onClick={() => void handleDownload(previewItem)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <Download size={14} />
+                  Download
+                </button>
+                <button
+                  type="button"
+                  onClick={closePreviewModal}
+                  aria-label="Close document preview"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-slate-50 p-4">
+              {previewLoading ? (
+                <div className="flex h-64 flex-col items-center justify-center gap-2 text-sm text-slate-500">
+                  <Loader2 size={24} className="animate-spin text-brand-secondary" />
+                  <span>Loading secure credential document...</span>
+                </div>
+              ) : previewError ? (
+                <div className="mx-auto max-w-lg rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle size={18} className="mt-0.5 shrink-0" />
+                    <div>
+                      <p className="font-semibold">Document Unavailable</p>
+                      <p className="mt-1">{previewError}</p>
+                    </div>
+                  </div>
+                </div>
+              ) : previewUrl && previewMimeType.startsWith("image/") ? (
+                <div className="flex justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt={previewItem.title}
+                    className="max-h-[70vh] w-auto rounded-lg border border-slate-200 bg-white object-contain"
+                  />
+                </div>
+              ) : previewUrl && previewMimeType === "application/pdf" ? (
+                <iframe
+                  src={previewUrl}
+                  title={previewItem.title}
+                  className="h-[70vh] w-full rounded-lg border border-slate-200 bg-white"
+                />
+              ) : previewUrl ? (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+                  Inline preview is unavailable for this file type ({previewMimeType || "unknown"}). Use Download above to inspect it.
+                </div>
+              ) : null}
+            </div>
+          </div>
         </div>
       )}
     </div>

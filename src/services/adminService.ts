@@ -214,6 +214,7 @@ export const adminService = {
         issuingAuthority: string;
         registrationNumber: string;
         fileName: string;
+        mimeType?: string;
         status: string;
         rejectionReason?: string;
         submittedAt: string;
@@ -239,9 +240,10 @@ export const adminService = {
     );
   },
 
-  async downloadCredential(id: string) {
+  async downloadCredential(id: string, options?: { preview?: boolean }) {
+    const qs = options?.preview ? "?preview=true" : "";
     return apiDownloadBlob(
-      `/admin/credentials/${encodeURIComponent(id)}/download`,
+      `/admin/credentials/${encodeURIComponent(id)}/download${qs}`,
       "Unable to download document"
     );
   },
@@ -259,6 +261,7 @@ export const adminService = {
         title: string;
         registrationNumber: string;
         fileName: string;
+        mimeType?: string;
         status: string;
         rejectionReason?: string;
         submittedAt: string;
